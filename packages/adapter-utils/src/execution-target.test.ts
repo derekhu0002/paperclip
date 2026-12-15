@@ -12,6 +12,7 @@ import {
   ensureAdapterExecutionTargetCommandResolvable,
   isAdapterExecutionTargetUnavailableError,
   resolveAdapterExecutionTargetCwd,
+  readAdapterExecutionTargetHomeDir,
   runAdapterExecutionTargetProcess,
   runAdapterExecutionTargetShellCommand,
   type AdapterSshExecutionTarget,
@@ -28,6 +29,24 @@ function sshExecutionTarget(): AdapterSshExecutionTarget {
       username: "ssh-user",
       remoteCwd: "/srv/paperclip/workspace",
       remoteWorkspacePath: "/srv/paperclip/workspace",
+      privateKey: null,
+      knownHosts: null,
+      strictHostKeyChecking: true,
+    },
+  };
+}
+
+function windowsSshExecutionTarget(): AdapterSshExecutionTarget {
+  return {
+    kind: "remote",
+    transport: "ssh",
+    remoteCwd: "D:/Projects/paperclip",
+    spec: {
+      host: "windows.example.test",
+      port: 22,
+      username: "operator",
+      remoteCwd: "D:/Projects/paperclip",
+      remoteWorkspacePath: "D:/Projects/paperclip",
       privateKey: null,
       knownHosts: null,
       strictHostKeyChecking: true,
@@ -217,6 +236,48 @@ describe("runAdapterExecutionTargetShellCommand", () => {
     });
     expect(onLog).toHaveBeenCalledWith("stdout", "partial stdout");
     expect(onLog).toHaveBeenCalledWith("stderr", "partial stderr");
+  });
+
+  it("accepts a Windows SSH workspace path for directory validation", async () => {
+    const runSshCommandSpy = vi.spyOn(ssh, "runSshCommand").mockResolvedValue({
+      stdout: "",
+      stderr: "",
+    });
+
+    await ensureAdapterExecutionTargetDirectory(
+      "run-windows-dir",
+      windowsSshExecutionTarget(),
+      "D:/Projects/paperclip",
+      { cwd: "D:/Projects/paperclip", env: {} },
+    );
+
+    expect(runSshCommandSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        remoteWorkspacePath: "D:/Projects/paperclip",
+      }),
+      "[ -d 'D:/Projects/paperclip' ]",
+      expect.any(Object),
+    );
+  });
+
+  it("reads the Windows SSH home in mixed Windows path form", async () => {
+    const runSshCommandSpy = vi.spyOn(ssh, "runSshCommand").mockResolvedValue({
+      stdout: "C:/Users/operator\n",
+      stderr: "",
+    });
+
+    const home = await readAdapterExecutionTargetHomeDir(
+      "run-windows-home",
+      windowsSshExecutionTarget(),
+      { cwd: "D:/Projects/paperclip", env: {} },
+    );
+
+    expect(home).toBe("C:/Users/operator");
+    expect(runSshCommandSpy).toHaveBeenCalledWith(
+      expect.any(Object),
+      'cygpath -m "$HOME"',
+      expect.any(Object),
+    );
   });
 
   it("keeps managed homes disabled for both local and SSH targets", () => {

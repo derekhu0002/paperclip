@@ -16,6 +16,7 @@ import {
   SANDBOX_STARTUP_SPAN_ATTRS,
 } from "@paperclipai/adapter-utils/acpx-engine/startup-timing";
 import { parseObject } from "../adapters/utils.js";
+import { normalizeSshRemotePath } from "@paperclipai/adapter-utils/ssh-paths";
 import { getStartupTracer } from "../instrumentation.js";
 import { resolveEnvironmentDriverConfigForRuntime } from "./environment-config.js";
 import type { EnvironmentRuntimeService } from "./environment-runtime.js";
@@ -685,10 +686,11 @@ export async function resolveEnvironmentExecutionTarget(input: {
     return null;
   }
 
-  const remoteCwd =
+  const remoteCwd = normalizeSshRemotePath(
     typeof input.leaseMetadata?.remoteCwd === "string" && input.leaseMetadata.remoteCwd.trim().length > 0
       ? input.leaseMetadata.remoteCwd.trim()
-      : parsed.config.remoteWorkspacePath;
+      : parsed.config.remoteWorkspacePath,
+  );
 
   return {
     kind: "remote",
@@ -700,7 +702,7 @@ export async function resolveEnvironmentExecutionTarget(input: {
       host: parsed.config.host,
       port: parsed.config.port,
       username: parsed.config.username,
-      remoteWorkspacePath: parsed.config.remoteWorkspacePath,
+      remoteWorkspacePath: normalizeSshRemotePath(parsed.config.remoteWorkspacePath),
       privateKey: parsed.config.privateKey,
       knownHosts: parsed.config.knownHosts,
       strictHostKeyChecking: parsed.config.strictHostKeyChecking,

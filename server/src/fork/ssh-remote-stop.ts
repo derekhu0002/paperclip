@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import { environmentLeases, environments, heartbeatRuns, type Db } from "@paperclipai/db";
 import type { EnvironmentLease } from "@paperclipai/shared";
 import { runSshCommand, type SshConnectionConfig } from "@paperclipai/adapter-utils/ssh";
+import { sshConfigTargetsWindows, windowsSshRunPidFilePath } from "@paperclipai/adapter-utils/ssh-paths";
 import { resolveEnvironmentDriverConfigForRuntime } from "../services/environment-config.js";
 import { remoteTerminationReceipt } from "../services/remote-execution-termination.js";
 
@@ -59,6 +60,36 @@ function leaseEnvironmentId(lease: StopLease): string | null {
  * `PAPERCLIP_RUN_ID`, terminate it, verify it is gone, and print a marker only
  * when the host is clean. Exits 3 when a matching process survives.
  */
+export function buildWindowsSshRunStopScript(runId: string, pidFilePath: string): string {
+  const quotedRunId = `'${runId.replace(/'/g, `'\\''`)}'`;
+  const quotedPidFile = `'${pidFilePath.replace(/'/g, `'\\''`)}'`;
+  return [
+    "set -u",
+    `run_id=${quotedRunId}`,
+    `marker='${SSH_REMOTE_STOPPED_MARKER}'`,
+    `still='${SSH_REMOTE_STILL_RUNNING_MARKER}'`,
+    `pidfile=${quotedPidFile}`,
+    'if [ ! -s "$pidfile" ]; then printf \'%s %s\\n\' "$still" "$run_id"; exit 3; fi',
+    'read -r msys_pid win_pid < "$pidfile" || true',
+    "check_alive() {",
+    '  if [ -n "${win_pid:-}" ]; then',
+    '    powershell.exe -NoProfile -NonInteractive -Command "if (Get-Process -Id $win_pid -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >/dev/null 2>&1',
+    '  elif [ -n "${msys_pid:-}" ]; then',
+    '    kill -0 "$msys_pid" 2>/dev/null',
+    "  else return 1; fi",
+    "}",
+    "if check_alive; then",
+    '  if [ -n "${win_pid:-}" ]; then',
+    '    MSYS_NO_PATHCONV=1 taskkill.exe /PID "$win_pid" /T /F >/dev/null 2>&1 || true',
+    '  elif [ -n "${msys_pid:-}" ]; then kill -TERM "$msys_pid" 2>/dev/null || true; fi',
+    "  sleep 2",
+    '  if check_alive && [ -n "${msys_pid:-}" ]; then kill -KILL "$msys_pid" 2>/dev/null || true; sleep 1; fi',
+    "fi",
+    'if check_alive; then printf \'%s %s\\n\' "$still" "$run_id"; exit 3; fi',
+    'printf \'%s %s\\n\' "$marker" "$run_id"',
+  ].join("\n");
+}
+
 export function buildSshRunStopScript(runId: string): string {
   const quotedRunId = `'${runId.replace(/'/g, `'\\''`)}'`;
   return [
@@ -143,10 +174,16 @@ export async function resolveSshRemoteStopReceipt(
   if (!(await readStopProofRun(db, lease))) return undefined;
   const config = await resolveSshConnectionConfig(db, lease);
   if (!config) return undefined;
+  const windows = sshConfigTargetsWindows(config);
+  const pidFilePath = windows ? windowsSshRunPidFilePath(config, lease.heartbeatRunId) : null;
+  if (windows && !pidFilePath) return undefined;
+  const stopScript = windows && pidFilePath
+    ? buildWindowsSshRunStopScript(lease.heartbeatRunId, pidFilePath)
+    : buildSshRunStopScript(lease.heartbeatRunId);
 
   let result: { stdout: string; stderr: string };
   try {
-    result = await (deps.runCommand ?? runSshCommand)(config, buildSshRunStopScript(lease.heartbeatRunId), {
+    result = await (deps.runCommand ?? runSshCommand)(config, stopScript, {
       timeoutMs: REMOTE_STOP_TIMEOUT_MS,
       maxBuffer: REMOTE_STOP_MAX_BUFFER_BYTES,
     });
@@ -159,7 +196,7 @@ export async function resolveSshRemoteStopReceipt(
     providerLeaseId: lease.providerLeaseId,
     state: "stopped",
   });
-  return receipt ? { ...receipt, proof: "remote_process_scan" } : undefined;
+  return receipt ? { ...receipt, proof: windows ? "windows_process_tree" : "remote_process_scan" } : undefined;
 }
 
 /**

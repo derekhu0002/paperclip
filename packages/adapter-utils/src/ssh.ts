@@ -25,6 +25,12 @@ import {
   type RuntimeProgressPhase,
   type RuntimeProgressSink,
 } from "./runtime-progress.js";
+import {
+  isWindowsSshRemotePath,
+  normalizeSshRemotePath,
+  sshConfigTargetsWindows,
+  windowsSshRunPidFilePath,
+} from "./ssh-paths.js";
 
 export interface SshConnectionConfig {
   host: string;
@@ -50,7 +56,7 @@ export function createSshCommandManagedRuntimeRunner(input: {
   defaultCwd?: string | null;
   maxBufferBytes?: number | null;
 }): CommandManagedRuntimeRunner {
-  const defaultCwd = input.defaultCwd?.trim() || input.spec.remoteCwd;
+  const defaultCwd = normalizeSshRemotePath(input.defaultCwd?.trim() || input.spec.remoteCwd);
   const maxBufferBytes =
     typeof input.maxBufferBytes === "number" && Number.isFinite(input.maxBufferBytes) && input.maxBufferBytes > 0
       ? Math.trunc(input.maxBufferBytes)
@@ -61,7 +67,7 @@ export function createSshCommandManagedRuntimeRunner(input: {
       const startedAt = new Date().toISOString();
       const command = commandInput.command.trim();
       const args = commandInput.args ?? [];
-      const cwd = commandInput.cwd?.trim() || defaultCwd;
+      const cwd = normalizeSshRemotePath(commandInput.cwd?.trim() || defaultCwd);
       const envEntries = Object.entries(commandInput.env ?? {})
         .filter((entry): entry is [string, string] => typeof entry[1] === "string");
       for (const [key] of envEntries) {
@@ -158,6 +164,60 @@ export function shellQuote(value: string) {
   return `'${value.replace(/'/g, `'\"'\"'`)}'`;
 }
 
+export { isWindowsSshRemotePath, normalizeSshRemotePath, sshConfigTargetsWindows };
+
+function buildWindowsBashInvocation(bashScript: string): string {
+  const scriptBase64 = Buffer.from(bashScript, "utf8").toString("base64");
+  const powershellScript = [
+    "$ErrorActionPreference = 'Stop'",
+    "$ProgressPreference = 'SilentlyContinue'",
+    `$script = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${scriptBase64}'))`,
+    "$bash = $env:PAPERCLIP_WINDOWS_BASH",
+    "if (-not $bash) {",
+    "  $candidates = New-Object System.Collections.Generic.List[string]",
+    "  try {",
+    "    $git = (Get-Command git -ErrorAction SilentlyContinue | Select-Object -First 1).Source",
+    "    if ($git) {",
+    "      $root = Split-Path (Split-Path $git -Parent) -Parent",
+    "      $candidates.Add((Join-Path $root 'bin\\bash.exe'))",
+    "      $candidates.Add((Join-Path $root 'usr\\bin\\bash.exe'))",
+    "    }",
+    "  } catch {}",
+    "  try {",
+    "    $install = (Get-ItemProperty 'HKLM:\\SOFTWARE\\GitForWindows' -ErrorAction SilentlyContinue).InstallPath",
+    "    if ($install) {",
+    "      $candidates.Add((Join-Path $install 'bin\\bash.exe'))",
+    "      $candidates.Add((Join-Path $install 'usr\\bin\\bash.exe'))",
+    "    }",
+    "  } catch {}",
+    "  foreach ($base in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, (Join-Path $env:LOCALAPPDATA 'Programs'))) {",
+    "    if ($base) {",
+    "      $candidates.Add((Join-Path $base 'Git\\bin\\bash.exe'))",
+    "      $candidates.Add((Join-Path $base 'Git\\usr\\bin\\bash.exe'))",
+    "    }",
+    "  }",
+    "  foreach ($candidate in $candidates) {",
+    "    if ($candidate -and (Test-Path -LiteralPath $candidate)) { $bash = $candidate; break }",
+    "  }",
+    "}",
+    "if (-not $bash -or -not (Test-Path -LiteralPath $bash)) {",
+    "  [Console]::Error.WriteLine('Paperclip: Git Bash (bash.exe) was not found on the Windows execution host. Install Git for Windows or set PAPERCLIP_WINDOWS_BASH.')",
+    "  exit 127",
+    "}",
+    "& $bash -lc $script",
+    "exit $LASTEXITCODE",
+  ].join("\n");
+  const encoded = Buffer.from(powershellScript, "utf16le").toString("base64");
+  return `powershell.exe -NoProfile -NonInteractive -EncodedCommand ${encoded}`;
+}
+
+export function buildSshRemoteCommand(config: SshConnectionConfig, remoteScript: string): string {
+  if (sshConfigTargetsWindows(config)) {
+    return buildWindowsBashInvocation(remoteScript);
+  }
+  return `sh -c ${shellQuote(remoteScript)}`;
+}
+
 function isValidShellEnvKey(value: string) {
   return /^[A-Za-z_][A-Za-z0-9_]*$/.test(value);
 }
@@ -170,21 +230,22 @@ export function parseSshRemoteExecutionSpec(value: unknown): SshRemoteExecutionS
   const parsed = value as Record<string, unknown>;
   const host = typeof parsed.host === "string" ? parsed.host.trim() : "";
   const username = typeof parsed.username === "string" ? parsed.username.trim() : "";
-  const remoteCwd = typeof parsed.remoteCwd === "string" ? parsed.remoteCwd.trim() : "";
+  const remoteCwd = typeof parsed.remoteCwd === "string" ? normalizeSshRemotePath(parsed.remoteCwd.trim()) : "";
   const portValue = typeof parsed.port === "number" ? parsed.port : Number(parsed.port);
   if (!host || !username || !remoteCwd || !Number.isInteger(portValue) || portValue < 1 || portValue > 65535) {
     return null;
   }
 
+  const remoteWorkspacePath =
+    typeof parsed.remoteWorkspacePath === "string" && parsed.remoteWorkspacePath.trim().length > 0
+      ? normalizeSshRemotePath(parsed.remoteWorkspacePath.trim())
+      : remoteCwd;
   return {
     host,
     port: portValue,
     username,
     remoteCwd,
-    remoteWorkspacePath:
-      typeof parsed.remoteWorkspacePath === "string" && parsed.remoteWorkspacePath.trim().length > 0
-        ? parsed.remoteWorkspacePath.trim()
-        : remoteCwd,
+    remoteWorkspacePath,
     privateKey: typeof parsed.privateKey === "string" && parsed.privateKey.length > 0 ? parsed.privateKey : null,
     knownHosts: typeof parsed.knownHosts === "string" && parsed.knownHosts.length > 0 ? parsed.knownHosts : null,
     strictHostKeyChecking:
@@ -666,7 +727,7 @@ async function streamLocalFileToSsh(input: {
     "-p",
     String(input.spec.port),
     `${input.spec.username}@${input.spec.host}`,
-    `sh -c ${shellQuote(input.remoteScript)}`,
+    buildSshRemoteCommand(input.spec, input.remoteScript),
   ];
 
   await new Promise<void>((resolve, reject) => {
@@ -721,7 +782,7 @@ async function streamSshToLocalFile(input: {
     "-p",
     String(input.spec.port),
     `${input.spec.username}@${input.spec.host}`,
-    `sh -c ${shellQuote(input.remoteScript)}`,
+    buildSshRemoteCommand(input.spec, input.remoteScript),
   ];
 
   await new Promise<void>((resolve, reject) => {
@@ -1337,7 +1398,7 @@ export async function runSshCommand(
       "-p",
       String(config.port),
       `${config.username}@${config.host}`,
-      `sh -c ${shellQuote(remoteScript)}`,
+      buildSshRemoteCommand(config, remoteScript),
     );
 
     const execute = () =>
@@ -1407,12 +1468,18 @@ export async function buildSshSpawnTarget(input: {
   // .bash_profile typically sources .bashrc itself; only source .bashrc
   // directly when no .bash_profile exists, so a host that adds nvm in
   // .bashrc still resolves node without a double-run of the setup.
+  const runId = input.env.PAPERCLIP_RUN_ID?.trim() ?? "";
+  const pidFilePath = runId ? windowsSshRunPidFilePath(input.spec, runId) : null;
+  const pidPrelude = pidFilePath
+    ? `mkdir -p ${shellQuote(pidFilePath.slice(0, pidFilePath.lastIndexOf("/")))} && printf '%s %s\\n' "$$" "$(cat /proc/$$/winpid 2>/dev/null || true)" > ${shellQuote(pidFilePath)}`
+    : null;
   const remoteScript = [
     'if [ -f /etc/profile ]; then . /etc/profile >/dev/null 2>&1 || true; fi',
     'if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" >/dev/null 2>&1 || true; fi',
     'if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile" >/dev/null 2>&1 || true; elif [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc" >/dev/null 2>&1 || true; fi',
     'if [ -f "$HOME/.zprofile" ]; then . "$HOME/.zprofile" >/dev/null 2>&1 || true; fi',
-    `cd ${shellQuote(input.spec.remoteCwd)}`,
+    `cd ${shellQuote(normalizeSshRemotePath(input.spec.remoteCwd))}`,
+    ...(pidPrelude ? [pidPrelude] : []),
     envArgs.length > 0
       ? `exec env ${envArgs.join(" ")} ${remoteCommandParts}`
       : `exec ${remoteCommandParts}`,
@@ -1422,7 +1489,7 @@ export async function buildSshSpawnTarget(input: {
     "-p",
     String(input.spec.port),
     `${input.spec.username}@${input.spec.host}`,
-    `sh -c ${shellQuote(remoteScript)}`,
+    buildSshRemoteCommand(input.spec, remoteScript),
   );
 
   return {
@@ -1442,12 +1509,16 @@ export async function syncDirectoryToSsh(input: {
   progressLabel?: string;
 }): Promise<void> {
   const auth = await createSshAuthArgs(input.spec);
+  const remoteDir = normalizeSshRemotePath(input.remoteDir);
   const sshArgs = [
     ...auth.args,
     "-p",
     String(input.spec.port),
     `${input.spec.username}@${input.spec.host}`,
-    `sh -c ${shellQuote(`mkdir -p ${shellQuote(input.remoteDir)} && tar -xf - -C ${shellQuote(input.remoteDir)}`)}`,
+    buildSshRemoteCommand(
+      input.spec,
+      `mkdir -p ${shellQuote(remoteDir)} && tar -xf - -C ${shellQuote(remoteDir)}`,
+    ),
   ];
 
   // tar's archive size isn't known until tar finishes, so estimate it from the
@@ -1566,8 +1637,9 @@ export async function syncDirectoryFromSsh(input: {
 }): Promise<void> {
   const auth = await createSshAuthArgs(input.spec);
   const stagingDir = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip-ssh-sync-back-"));
+  const remoteDir = normalizeSshRemotePath(input.remoteDir);
   const remoteTarScript = [
-    `cd ${shellQuote(input.remoteDir)}`,
+    `cd ${shellQuote(remoteDir)}`,
     `tar ${[...tarExcludeArgs(input.exclude).map(shellQuote), "-cf", "-", "."].join(" ")}`,
   ].join(" && ");
   const sshArgs = [
@@ -1575,7 +1647,7 @@ export async function syncDirectoryFromSsh(input: {
     "-p",
     String(input.spec.port),
     `${input.spec.username}@${input.spec.host}`,
-    `sh -c ${shellQuote(remoteTarScript)}`,
+    buildSshRemoteCommand(input.spec, remoteTarScript),
   ];
 
   // The remote tar size isn't known locally, so probe the remote directory for
@@ -1680,7 +1752,7 @@ export async function prepareWorkspaceForSshExecution(input: {
   workspaceFileMode?: "all";
   workspaceExclude?: string[];
 }): Promise<{ gitBacked: boolean; repositories?: string[]; excludedPaths?: string[] }> {
-  const remoteDir = input.remoteDir ?? input.spec.remoteCwd;
+  const remoteDir = normalizeSshRemotePath(input.remoteDir ?? input.spec.remoteCwd);
   const gitSnapshot = input.workspaceFileMode === "all" ? null : await readLocalGitWorkspaceSnapshot(input.localDir);
   const excludedPaths = await listProjectRepositoryStagingPaths(input.localDir);
   const excludedResult = excludedPaths.length > 0 ? { excludedPaths } : {};
@@ -1886,13 +1958,14 @@ async function restoreWorkspaceRootFromSsh(input: {
 export async function ensureSshWorkspaceReady(
   config: SshConnectionConfig,
 ): Promise<{ remoteCwd: string }> {
+  const pwdCommand = sshConfigTargetsWindows(config) ? "pwd -W" : "pwd";
   const result = await runSshCommand(
     config,
-    `mkdir -p ${shellQuote(config.remoteWorkspacePath)} && cd ${shellQuote(config.remoteWorkspacePath)} && pwd`,
+    `mkdir -p ${shellQuote(config.remoteWorkspacePath)} && cd ${shellQuote(config.remoteWorkspacePath)} && ${pwdCommand}`,
     { timeoutMs: SSH_WORKSPACE_PROBE_TIMEOUT_MS },
   );
   return {
-    remoteCwd: result.stdout.trim(),
+    remoteCwd: normalizeSshRemotePath(result.stdout.trim()),
   };
 }
 

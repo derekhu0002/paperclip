@@ -454,7 +454,17 @@ export async function resolveAgentRunnerTargetForCompany(db: Db, companyId: stri
     try { output = (await runSshCommand(parsed.config, AGENT_RUNNER_SSH_PLATFORM_COMMAND, { timeoutMs: 10_000 })).stdout; }
     catch { throw unprocessable("Could not check the SSH host's platform. Check its connection and retry.", { code: "agent_runner_platform_probe_failed" }); }
     const [os = "", arch = "", libc, glibcVersion] = output.trim().split(/\r?\n/);
-    target = { driver, platform: os === "Linux" ? "linux" : os === "Darwin" ? "darwin" : "unknown", architecture: arch === "x86_64" ? "x64" : ["aarch64", "arm64"].includes(arch) ? "arm64" : arch, ...(os === "Linux" && libc !== undefined ? { libc: libc === "glibc" || libc === "musl" ? libc : "unknown", ...(libc === "glibc" && glibcVersion !== undefined ? { glibcVersion } : {}) } : {}) };
+    const normalizedOs = /^(?:MINGW|MSYS|CYGWIN)/i.test(os.trim()) ? "win32" : os.trim();
+    target = {
+      driver,
+      platform:
+        normalizedOs === "Linux" ? "linux"
+          : normalizedOs === "Darwin" ? "darwin"
+            : normalizedOs === "win32" ? "win32"
+              : "unknown",
+      architecture: arch === "x86_64" ? "x64" : ["aarch64", "arm64"].includes(arch) ? "arm64" : arch,
+      ...(normalizedOs === "Linux" && libc !== undefined ? { libc: libc === "glibc" || libc === "musl" ? libc : "unknown", ...(libc === "glibc" && glibcVersion !== undefined ? { glibcVersion } : {}) } : {}),
+    };
   }
   return withPolicy(target);
 }

@@ -7,6 +7,7 @@ import {
   restoreWorkspaceFromSshExecution,
   syncDirectoryToSsh,
 } from "./ssh.js";
+import { normalizeSshRemotePath } from "./ssh-paths.js";
 import {
   mergeExcludes,
   referencedSourceIgnoreExcludeEntries,
@@ -122,7 +123,7 @@ export async function prepareRemoteManagedRuntime(input: {
   // child task wires it into the workspace/asset transfers.
   onProgress?: RuntimeProgressSink;
 }): Promise<PreparedRemoteManagedRuntime> {
-  const baseWorkspaceRemoteDir = input.workspaceRemoteDir ?? input.spec.remoteCwd;
+  const baseWorkspaceRemoteDir = normalizeSshRemotePath(input.workspaceRemoteDir ?? input.spec.remoteCwd);
   const syncWorkspace = input.syncWorkspace !== false;
   const workspaceRemoteDir = syncWorkspace
     ? path.posix.join(

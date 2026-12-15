@@ -133,6 +133,17 @@ server-utils.ts:3319-3329  buildPaperclipEnv() 把 PAPERCLIP_API_URL 带进 adap
 - `workspace ... is not a git checkout` → 传正确的 `--workspace`
 - `only a NAT'd WSL address is available` → 用 Tailscale、mirrored 网络，或配置 portproxy
 
+## Windows 执行机（原生 Windows OpenCode）
+
+SSH 执行机也可以是 Windows 主机，并直接运行 Windows 版 `opencode`（不经过 WSL）：
+
+- 执行机需运行 Windows OpenSSH `sshd`，并安装 Git for Windows（提供 Git Bash）。OpenSSH 的默认 shell 保持 PowerShell 或 cmd 都可以，Paperclip 会通过 PowerShell 找到并调用 Git Bash。
+- 环境表单的 `Remote workspace path` 填 Windows 绝对路径，例如 `D:\Projects\paperclip`（也支持 `D:/Projects/paperclip` 和 UNC 路径）；存储时会规范化为 `D:/...`。
+- `opencode` 需安装在 Windows 侧，并且对 Git Bash 的 `-l` 登录 shell 可见（npm 全局安装的 `opencode` 即可）。
+- 若 Git Bash 不在自动探测位置，可在 Windows 执行机环境变量里设置 `PAPERCLIP_WINDOWS_BASH` 指向 `bash.exe`。
+- Windows 目标下，现有 POSIX 脚本在 Git Bash 中执行，`HOME` 解析为混合路径（如 `C:/Users/name`），`pwd` 返回 `D:/...` 形式，确保传给原生 `opencode` 的参数仍是 Windows 路径。
+- 限制：旧版 SSH run 的远端停止证明目前基于 Linux `/proc` 扫描，Windows 上不会伪造 `stopped` 证明。
+
 ## 安全说明
 
 - 脚本只写 `~/.ssh/authorized_keys`（写前备份为 `authorized_keys.paperclip-backup-<时间戳>`）与可选的 sshd drop-in；不打印、不传输任何私钥。

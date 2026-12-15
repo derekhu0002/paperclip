@@ -75,7 +75,13 @@ import {
   type DuplexObservabilityRecorder,
   type Http2TelemetryEventName,
 } from "./duplex-observability.js";
-import { createSshCommandManagedRuntimeRunner, parseSshRemoteExecutionSpec, runSshCommand, shellQuote } from "./ssh.js";
+import {
+  createSshCommandManagedRuntimeRunner,
+  parseSshRemoteExecutionSpec,
+  runSshCommand,
+  shellQuote,
+} from "./ssh.js";
+import { isWindowsSshRemotePath, sshConfigTargetsWindows, toGitBashPath } from "./ssh-paths.js";
 import {
   ensureCommandResolvable,
   resolveCommandForLogs,
@@ -1201,10 +1207,14 @@ export async function readAdapterExecutionTargetHomeDir(
   target: AdapterExecutionTarget | null | undefined,
   options: AdapterExecutionTargetShellOptions,
 ): Promise<string | null> {
+  const windowsSsh =
+    target?.kind === "remote"
+    && target.transport === "ssh"
+    && sshConfigTargetsWindows(target.spec);
   const result = await runAdapterExecutionTargetShellCommand(
     runId,
     target,
-    'printf %s "$HOME"',
+    windowsSsh ? 'cygpath -m "$HOME"' : 'printf %s "$HOME"',
     options,
   );
   const homeDir = result.stdout.trim();
@@ -1335,9 +1345,14 @@ export async function ensureAdapterExecutionTargetDirectory(
     return;
   }
 
-  // Remote (SSH or sandbox): both expect POSIX absolute paths inside the env.
-  if (!cwd.startsWith("/")) {
-    throw new Error(`Working directory must be an absolute POSIX path on the remote target: "${cwd}"`);
+  // Remote (SSH or sandbox) normally use POSIX absolute paths. A Windows SSH
+  // target may also use a drive-letter or UNC path.
+  const windowsSshTarget =
+    target.transport === "ssh"
+    && sshConfigTargetsWindows(target.spec)
+    && (isWindowsSshRemotePath(cwd) || cwd.startsWith("/"));
+  if (!cwd.startsWith("/") && !windowsSshTarget) {
+    throw new Error(`Working directory must be an absolute path on the remote target: "${cwd}"`);
   }
 
   const quoted = shellQuote(cwd);
@@ -1810,9 +1825,13 @@ export async function prepareGitHubOperationLaunchers(input: {
 }): Promise<Record<string, string>> {
   const remote = input.target?.kind === "remote" ? input.target : null;
   const directory = githubOperationLauncherDirectory(input);
+  const pathDirectory =
+    remote?.transport === "ssh" && sshConfigTargetsWindows(remote.spec)
+      ? toGitBashPath(directory)
+      : directory;
   const configDirectory = path.posix.join(directory, "gh-config");
   const basePath = await githubOperationLauncherBasePath(remote, input.env);
-  const managedPath = basePath ? `${directory}:${basePath}` : directory;
+  const managedPath = basePath ? `${pathDirectory}:${basePath}` : pathDirectory;
   // Login shells may reorder PATH through /etc/profile or path_helper. Restore
   // the managed launchers after startup without loading a host user's profile.
   // Empty merge overrides clear host identity before launch, but Git treats
@@ -1847,7 +1866,7 @@ export async function prepareGitHubOperationLaunchers(input: {
     await fs.mkdir(configDirectory, { recursive: true, mode: 0o700 });
     for (const [program, body] of Object.entries(files)) await fs.writeFile(path.join(directory, program), body, { mode: 0o700 });
   }
-  return { ...input.env, PATH: managedPath, ZDOTDIR: directory, BASH_ENV: `${directory}/.bashrc`,
+  return { ...input.env, PATH: managedPath, ZDOTDIR: pathDirectory, BASH_ENV: `${pathDirectory}/.bashrc`,
     GH_CONFIG_DIR: configDirectory, PAPERCLIP_GITHUB_LAUNCHER_DIR: directory };
 }
 

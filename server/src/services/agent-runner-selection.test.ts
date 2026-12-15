@@ -551,6 +551,7 @@ describe("server-owned Codex runner selection", () => {
     ["Linux\naarch64\nmusl\n", "legacy", "codex_local"],
     ["Linux\nx86_64\nunknown\n", "legacy", "codex_local"],
     ["Linux\narmv7l\n", "legacy", "codex_local"],
+    ["MINGW64_NT-10.0-26100\nx86_64\n", "legacy", "codex_local"],
   ])("uses the same selected SSH target for discovery and saving (%s)", async (stdout, expectedRunner, expectedAdapter) => {
     state.getEnvironment.mockResolvedValue({ id: "selected", driver: "ssh", status: "active", config: {} });
     state.ssh.mockResolvedValue({ stdout });

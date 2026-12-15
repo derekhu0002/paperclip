@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
+import { isWindowsSshRemotePath, normalizeSshRemotePath } from "@paperclipai/adapter-utils/ssh-paths";
 import type { Db } from "@paperclipai/db";
 import type {
   Environment,
@@ -45,7 +46,11 @@ const sshEnvironmentConfigSchema = z.object({
     .string({ error: "SSH environments require a remote workspace path." })
     .trim()
     .min(1, "SSH environments require a remote workspace path.")
-    .refine((value) => value.startsWith("/"), "SSH remote workspace path must be absolute."),
+    .refine(
+      (value) => value.startsWith("/") || isWindowsSshRemotePath(value),
+      "SSH remote workspace path must be absolute.",
+    )
+    .transform((value) => normalizeSshRemotePath(value)),
   privateKey: z.null().optional().default(null),
   privateKeySecretRef: secretRefSchema.optional().nullable().default(null),
   knownHosts: z

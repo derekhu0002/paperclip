@@ -3,6 +3,23 @@ import { HttpError } from "../errors.js";
 import { normalizeEnvironmentConfig, parseEnvironmentDriverConfig } from "../services/environment-config.ts";
 
 describe("environment config helpers", () => {
+  it("accepts and normalizes a Windows SSH remote workspace path", () => {
+    const config = normalizeEnvironmentConfig({
+      driver: "ssh",
+      config: {
+        host: "windows.example.test",
+        username: "operator",
+        remoteWorkspacePath: "D:\\Projects\\paperclip",
+      },
+    });
+
+    expect(config).toMatchObject({
+      host: "windows.example.test",
+      username: "operator",
+      remoteWorkspacePath: "D:/Projects/paperclip",
+    });
+  });
+
   it("normalizes SSH config into its canonical stored shape", () => {
     const config = normalizeEnvironmentConfig({
       driver: "ssh",

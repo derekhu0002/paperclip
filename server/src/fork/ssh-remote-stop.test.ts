@@ -18,6 +18,7 @@ import { resolveExternalTestDatabaseUrl } from "../__tests__/helpers/external-te
 import { remoteExecutionHasStopped } from "../services/remote-execution-termination.js";
 import {
   buildSshRunStopScript,
+  buildWindowsSshRunStopScript,
   persistSshRemoteStopReceipt,
   resolveSshRemoteStopReceipt,
   SSH_REMOTE_STOPPED_MARKER,
@@ -60,6 +61,18 @@ describe("buildSshRunStopScript", () => {
 
   it("shell-quotes the run id so it cannot inject a command", () => {
     expect(buildSshRunStopScript(`x'; kill -9 1; echo '`)).toContain(`run_id='x'\\''; kill -9 1; echo '\\'''`);
+  });
+
+  it("builds a Windows pid-file stop script that kills the process tree and verifies it is gone", () => {
+    const script = buildWindowsSshRunStopScript(
+      `x'; kill -9 1; echo '`,
+      `D:/Projects/demo/.paperclip-runtime/ssh-pids/x'; kill -9 1; echo '.pid`,
+    );
+    expect(script).toContain(`run_id='x'\\''; kill -9 1; echo '\\'''`);
+    expect(script).toContain(`pidfile='D:/Projects/demo/.paperclip-runtime/ssh-pids/x'\\''; kill -9 1; echo '\\''.pid'`);
+    expect(script).toContain("MSYS_NO_PATHCONV=1 taskkill.exe /PID \"$win_pid\" /T /F");
+    expect(script).toContain("Get-Process -Id $win_pid");
+    expect(script).toContain(SSH_REMOTE_STOPPED_MARKER);
   });
 });
 
