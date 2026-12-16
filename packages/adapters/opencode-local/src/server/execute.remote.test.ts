@@ -299,6 +299,11 @@ describe("opencode remote execution", () => {
         expect.stringContaining(agentConfigHome),
         expect.anything(),
       );
+      expect(call?.[3].env.OPENCODE_CONFIG).toBe(
+        `${managedRemoteWorkspace}/.paperclip-runtime/opencode/xdgConfig/opencode/opencode.json`,
+      );
+      expect(runSshCommand.mock.calls.some(([, command]) =>
+        typeof command === "string" && command.includes("BASE_XDG='/home/agent/.config'"))).toBe(true);
     }
     // Project config discovery must stay native: project-level MCP/instructions
     // are not disabled just because Paperclip manages the run.

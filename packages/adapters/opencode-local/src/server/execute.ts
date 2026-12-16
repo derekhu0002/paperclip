@@ -498,9 +498,11 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         : null;
       const configuredConfigHome = asString(preparedRuntimeConfig.env.XDG_CONFIG_HOME, "");
       const ambientConfigHome = !config.managedAiConnection && ambientHome
-        ? (configuredConfigHome && path.posix.isAbsolute(configuredConfigHome)
-            ? configuredConfigHome
-            : path.posix.join(ambientHome, ".config"))
+        ? (executionTargetIsRemote
+            ? path.posix.join(ambientHome, ".config")
+            : configuredConfigHome && path.posix.isAbsolute(configuredConfigHome)
+              ? configuredConfigHome
+              : path.posix.join(ambientHome, ".config"))
         : null;
       if (managedHome && preparedExecutionTargetRuntime.runtimeRootDir) {
         preparedRuntimeConfig.env.HOME = preparedExecutionTargetRuntime.runtimeRootDir;
@@ -523,6 +525,13 @@ export async function execute(ctx: AdapterExecutionContext): Promise<AdapterExec
         // entries are linked into it so MCP/providers/plugins keep working.
         const agentConfigHome = resolveOpenCodeAgentConfigHome(ambientHome, agent.id);
         preparedRuntimeConfig.env.XDG_CONFIG_HOME = agentConfigHome;
+        if (localRuntimeConfigHome && preparedExecutionTargetRuntime.assetDirs.xdgConfig) {
+          preparedRuntimeConfig.env.OPENCODE_CONFIG = path.posix.join(
+            preparedExecutionTargetRuntime.assetDirs.xdgConfig,
+            "opencode",
+            "opencode.json",
+          );
+        }
         await runAdapterExecutionTargetShellCommand(
           runId,
           executionTarget,
