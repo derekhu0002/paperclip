@@ -634,9 +634,9 @@
           "value": "paperclip-upstream-merge-assessment-2026-10-21（本次事实属性）, threat-intel-center-migration-2026-11-01（上一会话）"
         }
       ],
-      "description": "【当前断点 2026-12-16】WSL→Windows 执行机迁移完成；47 已部署 paperclip-fork:432b0e5e90（commit 432b0e5e90fd73e8c16e5566c665f998fa0a32e1），health ok；最新镜像已开放外网下载（72h，到期 2026-12-19T06:24:34Z）：\n- URL: http://47.107.161.168/downloads/dl-6d6213dda8f8/paperclip-fork-432b0e5e90.tar.gz\n- SHA256: ad1c6a85f74c8fd5b5fe72d112bb9b58b1c8a795106c5e4c36a3c95bc2ce46f7\n- README: http://47.107.161.168/downloads/dl-6d6213dda8f8/README.md\n\n【本轮结果】代码提交 ff236bdb0f → b1a888d420 → 09c38cfd70 → 432b0e5e90（修复 Windows SSH 原生 OpenCode、bridge、PowerShell 引号、remote OpenCode config 继承）；图谱提交 55c07c0931 及本次下载/交接记录。迁移 51 个 WSL remote env 到 100.66.122.62:2222/remoteadmin + D:/Projects；34 个 agent command 改 opencode；唯一离线 big-laptop env b42f18c6-...（100.124.215.84）未迁。验证：51/51 Windows env probe OK；48/48 唯一 workspace Argo MCP passed；118 本地 active agent 静态通过；8 公司代表真实只读任务全部 done（AIS-38/AIC-205/ARGA-8/IPD-139/QWE-404/ARG-28/VSO-77/CTI-103）。已知缺口：17 个 vsoc/威胁情报中心 agent instructionsFilePath=null，拿不到 managed AGENTS.md。\n\n【下一步】人类将在另一台外网设备唤醒后执行 Paperclip 服务部署；先读 T2 元素 paperclip-windows-migration-432b-download-2026-12-16 与本轮任务记忆 paperclip-windows-ssh-opencode-2026-12-15，使用上述下载镜像 sha256 校验、docker load、uid/gid 998、PAPERCLIP_BUILD_COMMIT 全量、数据卷/secret/反代按 doc/DEPLOYMENT-47.md 约束执行。",
+      "description": "【当前断点 2026-12-16】WSL→Windows 迁移完成；诊断并修复威胁情报中心全公司自检暴露的共享工作区并发 bridge 故障；47 已部署 paperclip-fork:b8aa1a7b5b（commit b8aa1a7b5b8b0f8a7fae2d83a4c6551f65c6d332），health ok。\n\n【本次修复】根因：bridge runtime 目录按工作区共享，多个 Agent 共享 `D:/Projects/archgraph-agent-intel` / `D:/Projects/vso-dfir` 时并发覆盖 ready.json/server.pid/log；Windows PowerShell `*>> bridge.log` 独占锁被孤儿 bridge 持有后导致后续启动永久超时（WSL 用 nohup 追加无独占锁所以未暴露）。修复仅改 `packages/adapter-utils/src/execution-target.ts` 3 行：bridgeRuntimeDir 按 runId 隔离到 `<runtimeRootDir>/paperclip-bridge/runs/run-<runId>`；新增共享工作区并发测试；WSL 运行 execution-target-sandbox + sandbox-callback-bridge 共 237 tests 全通过，typecheck 通过；提交已推 origin。\n\n【最新镜像下载（72h，旧 432b 下载已退役）】\n- URL: http://47.107.161.168/downloads/dl-8ca6483ad771/paperclip-fork-b8aa1a7b5b.tar.gz\n- SHA256: 27257dcd2ad9acf8f97d4160d11915ae8ae4b4ddebd4db402acb9f6069e59274\n- expires: 2026-12-19T11:22:31Z；README 同目录\n\n【现场状态】已终止 7 个孤儿 bridge 进程并清理两个工作区残留 queue；当前无活跃 run。CTI-105/107/110/111 与 CTI-104 已耗尽重试被置 blocked，需要用 b8aa1a7b5b 重新唤醒/重试。已知独立缺口：17 个 vsoc/威胁情报中心 agent（含 CTI-105 HR）instructionsFilePath=null，缺 managed AGENTS.md。\n\n【下一步】人类将在另一台外网设备唤醒后执行 Paperclip 服务部署；先读 T2 元素 paperclip-bridge-shared-workspace-fix-2026-12-16、paperclip-windows-ssh-opencode-2026-12-15，使用最新下载镜像 sha256 校验、docker load、uid/gid 998、完整 PAPERCLIP_BUILD_COMMIT、数据卷/secret/反代按 doc/DEPLOYMENT-47.md 执行。",
       "id": "project-manager-session-summary",
-      "name": "T1 会话总结（2026-12-16：Windows 迁移完成 / 432b0e5e90 已部署并开放下载）",
+      "name": "T1 会话总结（2026-12-16：Windows 迁移完成 / 共享工作区 bridge 并发修复 b8aa1a7b5b）",
       "type": "Requirement"
     },
     {
@@ -6616,6 +6616,46 @@
         },
         {
           "name": "status",
+          "value": "SUPERSEDED"
+        },
+        {
+          "name": "supersededBy",
+          "value": "paperclip-bridge-shared-workspace-fix-2026-12-16 (b8aa1a7b5b; new download http://47.107.161.168/downloads/dl-8ca6483ad771/paperclip-fork-b8aa1a7b5b.tar.gz)"
+        }
+      ]
+    },
+    {
+      "id": "paperclip-bridge-shared-workspace-fix-2026-12-16",
+      "type": "Requirement",
+      "name": "2026-12-16 共享工作区并发 bridge 故障修复（b8aa1a7b5b）",
+      "description": "【事件】威胁情报中心全公司能力自检（CTI-104..111）在 2026-12-16 10:07–10:36 UTC 出现大面积失败：4 个子任务（CTI-105 HR、CTI-107 KMer、CTI-110 DFIR、CTI-111 malware）与父任务 CTI-104 的后续重试共 41 个 run 全部报 `wait for sandbox callback bridge readiness failed ... Timed out waiting for bridge readiness.`；同时间不同工作区的 CTI-106/108/109 成功。\n\n【根因】callback bridge 的 runtime 目录按“工作区”共享（`runtimeRootDir/paperclip-bridge/queue`），而不是按 run 隔离（packages/adapter-utils/src/execution-target.ts）。多个 Agent 共享 `D:/Projects/archgraph-agent-intel` 或 `D:/Projects/vso-dfir` 并发运行时，共用 `ready.json`、`server.pid`、`logs/bridge.log` 和 requests/responses；互相覆盖/删除 ready/pid，stop 杀错 PID，留下孤儿 bridge server。Windows 下 bridge 通过 PowerShell `Start-Process ... *>> bridge.log` 启动，`*>>` 对日志文件持独占锁；孤儿进程持有 bridge.log 后，下一次 PowerShell 重定向直接报文件占用并在启动 node 前退出，ready.json 永不出现，readiness 轮询超时；之后所有重试/串行重试都被永久卡住。已用本机 PowerShell 复现第二进程 `*>>` 报 OutOfFile 失败；现场观察到 7 个孤儿 bridge node 监听端口 401 且 bridge.log 为 0、server.pid 指向死进程、无 ready.json。\n\n【WSL 未暴露原因】WSL/POSIX 使用 `nohup node ... >> bridge.log 2>&1 &`，多进程可并发追加日志，孤儿 bridge 不会独占锁日志；后续 run 仍可启动并写 ready.json。共享队列/pid 的逻辑竞争在 WSL 同样存在但不会造成永久阻断；Windows PowerShell Start-Process + 独占重定向把它放大成持续阻塞。\n\n【修复（最小侵入、便于同步上游）】仅改 packages/adapter-utils/src/execution-target.ts 3 行：给 bridgeRuntimeDir 增加 runId 隔离，目录改为 `<runtimeRootDir>/paperclip-bridge/runs/run-<sanitized runId>`，queue/server/log/ready/pid 全部 per-run；不改协议、不改 runtime-config、不改 opencode adapter。新增测试 `isolates callback bridge runtime state per run in a shared workspace`（execution-target-sandbox.test.ts）：同一 runtimeRootDir 并发启动两个 bridge（run-shared-a/b），断言两个 ready.json、不同端口、请求携带正确 runId、停止 A 后 B 仍可用。\n\n【验证】代码提交 b8aa1a7b5b8b0f8a7fae2d83a4c6551f65c6d332（已推 origin/dev/local-install）；WSL 运行 adapter-utils 的 execution-target-sandbox.test.ts + sandbox-callback-bridge.test.ts 共 237 tests 全通过；`pnpm --filter @paperclipai/adapter-utils typecheck` 通过。\n\n【部署与下载】47 已部署 paperclip-fork:b8aa1a7b5b（image id 6b063197c4ac），health ok commit=b8aa1a7b5b...。旧 432b 下载目录 dl-6d6213dda8f8 已退役；新开放下载（72h）：\n- URL: http://47.107.161.168/downloads/dl-8ca6483ad771/paperclip-fork-b8aa1a7b5b.tar.gz\n- SHA256: 27257dcd2ad9acf8f97d4160d11915ae8ae4b4ddebd4db402acb9f6069e59274\n- expires: 2026-12-19T11:22:31Z (timer paperclip-dl-dl-8ca6483ad771.timer)\n- README: http://47.107.161.168/downloads/dl-8ca6483ad771/README.md\n\n【现场恢复】已终止两个受影响工作区的 7 个孤儿 bridge node/parent 进程并清理残留 queue/ready/pid/log；当前无活跃 run、无 bridge 监听。CTI-105/107/110/111 与 CTI-104 已耗尽重试被置 blocked，需要重新唤醒/重试；重试前请使用 b8aa1a7b5b 镜像。另：CTI-105 HR 的 instructionsFilePath 为空，仍缺 managed AGENTS.md（独立于本次 bridge 故障）。\n\n【目标 T2】project-manager-001-ltm-001 与 paperclip 视图",
+      "attributes": [
+        {
+          "name": "date",
+          "value": "2026-12-16"
+        },
+        {
+          "name": "commit",
+          "value": "b8aa1a7b5b8b0f8a7fae2d83a4c6551f65c6d332"
+        },
+        {
+          "name": "image",
+          "value": "paperclip-fork:b8aa1a7b5b"
+        },
+        {
+          "name": "downloadUrl",
+          "value": "http://47.107.161.168/downloads/dl-8ca6483ad771/paperclip-fork-b8aa1a7b5b.tar.gz"
+        },
+        {
+          "name": "downloadSha256",
+          "value": "27257dcd2ad9acf8f97d4160d11915ae8ae4b4ddebd4db402acb9f6069e59274"
+        },
+        {
+          "name": "downloadExpiry",
+          "value": "2026-12-19T11:22:31Z"
+        },
+        {
+          "name": "status",
           "value": "ACTIVE"
         }
       ]
@@ -6709,7 +6749,8 @@
         "paperclip-session-2026-11-27-arg23-greeting-gate",
         "2026-11-28-paperclip-chat-latency-arg24",
         "paperclip-session-2026-11-28-arg24-concurrent-runs",
-        "paperclip-windows-migration-432b-download-2026-12-16"
+        "paperclip-windows-migration-432b-download-2026-12-16",
+        "paperclip-bridge-shared-workspace-fix-2026-12-16"
       ],
       "included_relationships": []
     },
@@ -6813,7 +6854,8 @@
         "2026-11-10-arg19-disposition-repair-recovery",
         "2026-11-10-120-disk-cleanup",
         "paperclip-wsl-workspace-migration-2026-11-28",
-        "paperclip-windows-migration-432b-download-2026-12-16"
+        "paperclip-windows-migration-432b-download-2026-12-16",
+        "paperclip-bridge-shared-workspace-fix-2026-12-16"
       ],
       "included_relationships": []
     },
