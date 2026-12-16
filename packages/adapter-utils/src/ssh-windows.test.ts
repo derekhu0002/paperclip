@@ -79,8 +79,10 @@ describe("Windows SSH remote support", () => {
     expect(powershellScript).toContain("PAPERCLIP_WINDOWS_BASH");
     expect(powershellScript).toContain("GitForWindows");
     expect(powershellScript).toContain("bin\\bash.exe");
-    expect(powershellScript).toContain("& $bash -lc $script");
-    expect(powershellScript).toContain("exit $LASTEXITCODE");
+    expect(powershellScript).toContain("[IO.File]::WriteAllText($tmpPath, $script");
+    expect(powershellScript).toContain("& $bash -l $tmpPath");
+    expect(powershellScript).toContain("Remove-Item -LiteralPath $tmpPath");
+    expect(powershellScript).toContain("exit $code");
 
     const bashScript = decodeEmbeddedBashScript(powershellScript);
     expect(bashScript).toContain("cd 'D:/Projects/demo'");

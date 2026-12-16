@@ -204,8 +204,15 @@ function buildWindowsBashInvocation(bashScript: string): string {
     "  [Console]::Error.WriteLine('Paperclip: Git Bash (bash.exe) was not found on the Windows execution host. Install Git for Windows or set PAPERCLIP_WINDOWS_BASH.')",
     "  exit 127",
     "}",
-    "& $bash -lc $script",
-    "exit $LASTEXITCODE",
+    "$tmpPath = Join-Path ([IO.Path]::GetTempPath()) ('paperclip-ssh-' + [Guid]::NewGuid().ToString('N') + '.sh')",
+    "[IO.File]::WriteAllText($tmpPath, $script, (New-Object System.Text.UTF8Encoding($false)))",
+    "try {",
+    "  & $bash -l $tmpPath",
+    "  $code = $LASTEXITCODE",
+    "} finally {",
+    "  Remove-Item -LiteralPath $tmpPath -Force -ErrorAction SilentlyContinue",
+    "}",
+    "exit $code",
   ].join("\n");
   const encoded = Buffer.from(powershellScript, "utf16le").toString("base64");
   return `powershell.exe -NoProfile -NonInteractive -EncodedCommand ${encoded}`;
