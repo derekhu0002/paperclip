@@ -1704,6 +1704,31 @@ export async function syncSandboxCallbackBridgeEntrypoint(input: {
   };
 }
 
+function psQuote(value: string) {
+  return `'${value.replace(/'/g, "''")}'`;
+}
+
+const SHELL_PID_HELPERS = [
+  "pid_is_alive() {",
+  '  local pid="$1"',
+  '  [ -n "$pid" ] || return 1',
+  "  if command -v cygpath >/dev/null 2>&1; then",
+  '    powershell.exe -NoProfile -NonInteractive -Command "if (Get-Process -Id $pid -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }" >/dev/null 2>&1',
+  "  else",
+  '    kill -0 "$pid" 2>/dev/null',
+  "  fi",
+  "}",
+  "terminate_pid() {",
+  '  local pid="$1"',
+  '  [ -n "$pid" ] || return 0',
+  "  if command -v cygpath >/dev/null 2>&1; then",
+  '    MSYS_NO_PATHCONV=1 taskkill.exe /PID "$pid" /T /F >/dev/null 2>&1 || true',
+  "  else",
+  '    kill "$pid" 2>/dev/null || true',
+  "  fi",
+  "}",
+].join("\n");
+
 export async function startSandboxCallbackBridgeServer(input: {
   runner: CommandManagedRuntimeRunner;
   remoteCwd: string;
@@ -1747,16 +1772,30 @@ export async function startSandboxCallbackBridgeServer(input: {
     maxBodyBytes: input.maxBodyBytes,
   });
   const nodeCommand = input.nodeCommand?.trim() || "node";
+  const innerPowerShell = `& ${psQuote(nodeCommand)} ${psQuote(remoteEntrypoint)} *>> ${psQuote(directories.logFile)}`;
+  const innerB64 = Buffer.from(innerPowerShell, "utf16le").toString("base64");
+  const launchPowerShell = [
+    "$ErrorActionPreference = 'Stop'",
+    "$ProgressPreference = 'SilentlyContinue'",
+    `$p = Start-Process -FilePath 'powershell.exe' -ArgumentList @('-NoProfile','-NonInteractive','-EncodedCommand','${innerB64}') -WorkingDirectory ${psQuote(input.remoteCwd)} -WindowStyle Hidden -PassThru`,
+    "$p.Id",
+  ].join("\n");
+  const launchB64 = Buffer.from(launchPowerShell, "utf16le").toString("base64");
+  const windowsLaunchCommand = `powershell.exe -NoProfile -NonInteractive -EncodedCommand ${launchB64}`;
   const startResult = await runSandboxBridgeControlCommand(input.runner, {
     command: shellCommand,
     args: shellCommandArgs(
       [
         `mkdir -p ${shellQuote(directories.requestsDir)} ${shellQuote(directories.responsesDir)} ${shellQuote(directories.logsDir)}`,
         `rm -f ${shellQuote(directories.readyFile)} ${shellQuote(directories.pidFile)}`,
-        `nohup ${shellQuote(nodeCommand)} ${shellQuote(remoteEntrypoint)} ` +
+        "if command -v cygpath >/dev/null 2>&1; then",
+        `  pid=$(${windowsLaunchCommand} | tr -d '\\r' | tail -n 1)`,
+        "else",
+        `  nohup ${shellQuote(nodeCommand)} ${shellQuote(remoteEntrypoint)} ` +
           `>> ${shellQuote(directories.logFile)} 2>&1 < /dev/null &`,
-        "pid=$!",
-        `printf '%s\\n' \"$pid\" > ${shellQuote(directories.pidFile)}`,
+        "  pid=$!",
+        "fi",
+        `printf '%s\\n' "$pid" > ${shellQuote(directories.pidFile)}`,
         "printf '{\"pid\":%s}\\n' \"$pid\"",
       ].join("\n"),
     ),
@@ -1773,13 +1812,14 @@ export async function startSandboxCallbackBridgeServer(input: {
     input.runner,
     input.remoteCwd,
     [
+      SHELL_PID_HELPERS,
       "i=0",
       `while [ \"$i\" -lt 200 ]; do`,
       `  if [ -s ${shellQuote(directories.readyFile)} ]; then`,
       `    cat ${shellQuote(directories.readyFile)}`,
       "    exit 0",
       "  fi",
-      `  if [ -s ${shellQuote(directories.logFile)} ] && ! kill -0 \"$(cat ${shellQuote(directories.pidFile)} 2>/dev/null)\" 2>/dev/null; then`,
+      `  if [ -s ${shellQuote(directories.logFile)} ] && ! pid_is_alive \"$(cat ${shellQuote(directories.pidFile)} 2>/dev/null)\"; then`,
       `    cat ${shellQuote(directories.logFile)} >&2`,
       "    exit 1",
       "  fi",
@@ -1827,11 +1867,12 @@ export async function startSandboxCallbackBridgeServer(input: {
         command: shellCommand,
         args: shellCommandArgs(
           [
+            SHELL_PID_HELPERS,
             `if [ -s ${shellQuote(directories.pidFile)} ]; then`,
             `  pid="$(cat ${shellQuote(directories.pidFile)})"`,
-            "  kill \"$pid\" 2>/dev/null || true",
+            "  terminate_pid \"$pid\"",
             "  i=0",
-            "  while kill -0 \"$pid\" 2>/dev/null && [ \"$i\" -lt 40 ]; do",
+            "  while pid_is_alive \"$pid\" && [ \"$i\" -lt 40 ]; do",
             "    i=$((i + 1))",
             "    sleep 0.05",
             "  done",

@@ -78,7 +78,11 @@ export function createSshCommandManagedRuntimeRunner(input: {
       const envPrefix = envEntries.length > 0
         ? `env ${envEntries.map(([key, value]) => shellQuote(`${key}=${value}`)).join(" ")} `
         : "";
-      const commandScript = `exec ${envPrefix}${[shellQuote(command), ...args.map((arg) => shellQuote(arg))].join(" ")}`;
+      const windowsEnvAssignments = envEntries.map(([key, value]) => `${key}=${shellQuote(value)}`).join(" ");
+      const argv = [shellQuote(command), ...args.map((arg) => shellQuote(arg))].join(" ");
+      const commandScript = sshConfigTargetsWindows(input.spec)
+        ? `${envEntries.length > 0 ? `export ${windowsEnvAssignments} && ` : ""}exec ${argv}`
+        : `exec ${envPrefix}${argv}`;
       const remoteCommand = `cd ${shellQuote(cwd)} && ${commandScript}`;
 
       try {
@@ -1391,14 +1395,18 @@ export async function runSshCommand(
     // directly when no .bash_profile exists, so a host that adds nvm in
     // .bashrc still resolves node without a double-run of the setup.
     const envArgs = envEntries.map(([key, value]) => `${key}=${shellQuote(value)}`);
+    const windows = sshConfigTargetsWindows(config);
     const remoteScript = [
       'if [ -f /etc/profile ]; then . /etc/profile >/dev/null 2>&1 || true; fi',
       'if [ -f "$HOME/.profile" ]; then . "$HOME/.profile" >/dev/null 2>&1 || true; fi',
       'if [ -f "$HOME/.bash_profile" ]; then . "$HOME/.bash_profile" >/dev/null 2>&1 || true; elif [ -f "$HOME/.bashrc" ]; then . "$HOME/.bashrc" >/dev/null 2>&1 || true; fi',
       'if [ -f "$HOME/.zprofile" ]; then . "$HOME/.zprofile" >/dev/null 2>&1 || true; fi',
-      envArgs.length > 0
-        ? `exec env ${envArgs.join(" ")} sh -c ${shellQuote(remoteCommand)}`
-        : `exec sh -c ${shellQuote(remoteCommand)}`,
+      ...(windows && envArgs.length > 0 ? [`export ${envArgs.join(" ")}`] : []),
+      windows
+        ? `exec sh -c ${shellQuote(remoteCommand)}`
+        : envArgs.length > 0
+          ? `exec env ${envArgs.join(" ")} sh -c ${shellQuote(remoteCommand)}`
+          : `exec sh -c ${shellQuote(remoteCommand)}`,
     ].join(" && ");
 
     sshArgs.push(
@@ -1475,6 +1483,7 @@ export async function buildSshSpawnTarget(input: {
   // .bash_profile typically sources .bashrc itself; only source .bashrc
   // directly when no .bash_profile exists, so a host that adds nvm in
   // .bashrc still resolves node without a double-run of the setup.
+  const windows = sshConfigTargetsWindows(input.spec);
   const runId = input.env.PAPERCLIP_RUN_ID?.trim() ?? "";
   const pidFilePath = runId ? windowsSshRunPidFilePath(input.spec, runId) : null;
   const pidPrelude = pidFilePath
@@ -1487,9 +1496,12 @@ export async function buildSshSpawnTarget(input: {
     'if [ -f "$HOME/.zprofile" ]; then . "$HOME/.zprofile" >/dev/null 2>&1 || true; fi',
     `cd ${shellQuote(normalizeSshRemotePath(input.spec.remoteCwd))}`,
     ...(pidPrelude ? [pidPrelude] : []),
-    envArgs.length > 0
-      ? `exec env ${envArgs.join(" ")} ${remoteCommandParts}`
-      : `exec ${remoteCommandParts}`,
+    ...(windows && envArgs.length > 0 ? [`export ${envArgs.join(" ")}`] : []),
+    windows
+      ? `exec ${remoteCommandParts}`
+      : envArgs.length > 0
+        ? `exec env ${envArgs.join(" ")} ${remoteCommandParts}`
+        : `exec ${remoteCommandParts}`,
   ].join(" && ");
 
   sshArgs.push(

@@ -86,7 +86,7 @@ describe("Windows SSH remote support", () => {
 
     const bashScript = decodeEmbeddedBashScript(powershellScript);
     expect(bashScript).toContain("cd 'D:/Projects/demo'");
-    expect(bashScript).toContain(`exec env SENTINEL_TEXT='value with '"'"' quote' 'opencode' 'run' '--dir' 'D:/Projects/demo'`);
+    expect(bashScript).toContain(`export SENTINEL_TEXT='value with '"'"' quote' && exec 'opencode' 'run' '--dir' 'D:/Projects/demo'`);
     await target.cleanup();
   });
 
@@ -105,7 +105,7 @@ describe("Windows SSH remote support", () => {
     expect(bashScript).toContain("mkdir -p 'D:/Projects/demo/.paperclip-runtime/ssh-pids'");
     expect(bashScript).toContain("cat /proc/$$/winpid");
     expect(bashScript).toContain("> 'D:/Projects/demo/.paperclip-runtime/ssh-pids/run-123.pid'");
-    expect(bashScript).toContain("exec env PAPERCLIP_RUN_ID='run-123' 'opencode' 'run'");
+    expect(bashScript).toContain("export PAPERCLIP_RUN_ID='run-123' && exec 'opencode' 'run'");
     await target.cleanup();
   });
 
