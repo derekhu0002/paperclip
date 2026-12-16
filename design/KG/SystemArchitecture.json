@@ -253,7 +253,7 @@
       "attributes": [
         {
           "name": "lastSummaryAt",
-          "value": "2026-11-29"
+          "value": "2026-12-16"
         },
         {
           "name": "memoryTier",
@@ -634,9 +634,9 @@
           "value": "paperclip-upstream-merge-assessment-2026-10-21（本次事实属性）, threat-intel-center-migration-2026-11-01（上一会话）"
         }
       ],
-      "description": "【当前断点 2026-11-29 · 47 已部署正常 6.49G 镜像并开放下载】唯一事实源=D:\\Projects\\paperclip（WSL /root/repos/paperclip 将删）。D: HEAD=origin/dev/local-install=856337d116（工作区仅 KG/qea 未提交）。\n- 47 运行 paperclip-fork:856337d116(acc87bb78526, 6.49GB, 干净 USER_UID=998 构建)；health status=ok commit=856337d116…；公网/根 UI=200；插件 project-tree 0.2.0 / business-status 1.9.0 / knowledge-lens 0.2.1 ready；df 66%(40G free)。\n- 下载：http://47.107.161.168/downloads/dl-4dcc0a54f9e5/ （paperclip-fork-856337d116.tar.gz 1.5G，sha256=feb075d9975590a1511fcb0853c113b63974205ed1ce991b75205bac488a7cb6），无自动过期。\n- 回滚：容器 paperclip-before-856337d116-20261128T145137Z + 镜像 8fb7c5e90e。\n- 构建链已修：WSL buildx=v0.39.1；/etc/docker/daemon.json registry-mirrors=docker.m.daocloud.io；正常 docker build 带 USER_UID=998。细节 T2 #deploy-47-2026-11-28-856337-uid998。\n【遗留】1) 等人类试用验收；2) 可选：给下载加自动过期或推 ACR；3) 旧项 hotfix/2026-11-20、QWE 内网迁移见先前记录。",
+      "description": "【当前断点 2026-12-16】WSL→Windows 执行机迁移完成；47 已部署 paperclip-fork:432b0e5e90（commit 432b0e5e90fd73e8c16e5566c665f998fa0a32e1），health ok；最新镜像已开放外网下载（72h，到期 2026-12-19T06:24:34Z）：\n- URL: http://47.107.161.168/downloads/dl-6d6213dda8f8/paperclip-fork-432b0e5e90.tar.gz\n- SHA256: ad1c6a85f74c8fd5b5fe72d112bb9b58b1c8a795106c5e4c36a3c95bc2ce46f7\n- README: http://47.107.161.168/downloads/dl-6d6213dda8f8/README.md\n\n【本轮结果】代码提交 ff236bdb0f → b1a888d420 → 09c38cfd70 → 432b0e5e90（修复 Windows SSH 原生 OpenCode、bridge、PowerShell 引号、remote OpenCode config 继承）；图谱提交 55c07c0931 及本次下载/交接记录。迁移 51 个 WSL remote env 到 100.66.122.62:2222/remoteadmin + D:/Projects；34 个 agent command 改 opencode；唯一离线 big-laptop env b42f18c6-...（100.124.215.84）未迁。验证：51/51 Windows env probe OK；48/48 唯一 workspace Argo MCP passed；118 本地 active agent 静态通过；8 公司代表真实只读任务全部 done（AIS-38/AIC-205/ARGA-8/IPD-139/QWE-404/ARG-28/VSO-77/CTI-103）。已知缺口：17 个 vsoc/威胁情报中心 agent instructionsFilePath=null，拿不到 managed AGENTS.md。\n\n【下一步】人类将在另一台外网设备唤醒后执行 Paperclip 服务部署；先读 T2 元素 paperclip-windows-migration-432b-download-2026-12-16 与本轮任务记忆 paperclip-windows-ssh-opencode-2026-12-15，使用上述下载镜像 sha256 校验、docker load、uid/gid 998、PAPERCLIP_BUILD_COMMIT 全量、数据卷/secret/反代按 doc/DEPLOYMENT-47.md 约束执行。",
       "id": "project-manager-session-summary",
-      "name": "T1 会话总结（2026-11-29：47 部署正常 6.49G 镜像 + 开放下载）",
+      "name": "T1 会话总结（2026-12-16：Windows 迁移完成 / 432b0e5e90 已部署并开放下载）",
       "type": "Requirement"
     },
     {
@@ -6583,6 +6583,42 @@
         }
       ],
       "id": "2026-11-28-arg-24-ssh-remote-stop-proof"
+    },
+    {
+      "id": "paperclip-windows-migration-432b-download-2026-12-16",
+      "type": "Requirement",
+      "name": "2026-12-16 Windows 迁移版 Paperclip 镜像 432b0e5e90 外网下载与异机部署交接",
+      "description": "【任务】完成 WSL→Windows 执行机迁移的最终修复与部署，在 47 上开放最新镜像外网下载，并记录异机 Paperclip 服务部署交接信息。\n\n【代码与推送】分支 dev/local-install 已推 GitHub origin，最新代码提交 432b0e5e90fd73e8c16e5566c665f998fa0a32e1（链路：ff236bdb0f Windows SSH 原生 OpenCode 支持；b1a888d420 PowerShell 参数引号修复；09c38cfd70 bridge 脱离 SSH handle/Windows PID；432b0e5e90 修复 remote OpenCode 配置继承）；图谱/记忆提交 55c07c0931（仅 graph/qea，不在运行镜像中）。\n\n【关键修复】1) 远端 agent 的 XDG_CONFIG_HOME 仍指向 per-agent config，但 ambientConfigHome 必须取远端 ~/.config（不能用控制面 host XDG）；并通过 OPENCODE_CONFIG 指向上传的 runtime opencode.json 合并，使 per-agent 同时获得 MCP/instructions/plugins 与 permission/providers/small_model。2) 34 个 vsoc/威胁情报中心 agent command `/usr/local/bin/opencode` 改为 `opencode`。3) 51 个 WSL remote environments 改为 100.66.122.62:2222/remoteadmin + D:/Projects Windows 路径，127 agents、11 projects、25 project_workspaces、30 个私钥 secret material 已切；唯一离线 big-laptop env b42f18c6-4457-4b81-b776-160d5b4163cd（100.124.215.84 /home/derek/repos/paperclip-demo）未迁移，SSH 不可达；argo-economy 已按 WSL head 069b311 重新同步；迁移仓库已设 core.filemode=false。4) Windows .local/bin/env shim 已改名为 uv-env.sh 并修 .profile。\n\n【47 部署状态】容器 paperclip 运行镜像 paperclip-fork:432b0e5e90（image id 446b9e6fe3fd，6.49GB / content 1.55GB）；https://paperclip.derekworkspacev5.com/api/health 返回 status=ok、commit=432b0e5e90fd73e8c16e5566c665f998fa0a32e1、bootstrapStatus=ready；部署脚本 /root/deploy-432b0e.sh，日志 /root/deploy-432b0e5e90.log。旧镜像/旧容器/rollback-before-432b0e5e90 保留回滚。\n\n【验证结果】51/52 SSH 环境 probe OK（仅离线 big-laptop 失败）；48/48 唯一 Windows workspace 的 Argo MCP queryNeo4jGraph {schema:true} passed；118 个 active local opencode agent 静态校验通过（workspace/graph/git/model/directRemoteWorkspace）；按公司真实只读端到端验证均 done 且有 Argo/graph-mcp/规则证据：AIS-38、AIC-205、ARGA-8、IPD-139、QWE-404、ARG-28、VSO-77、CTI-103；已确认 agent 会话可见 9 个 ArchGraph 框架 skills + Paperclip 控制面注入 skills + 全局 AGENTS/规则 + argo/graph-mcp MCP。已知剩余配置缺口：17 个 active local agent（vsoc 16 个 + 威胁情报中心 vso-hr）instructionsFilePath=null，拿不到 managed AGENTS.md。\n\n【外网镜像下载】已通过 47 既有 nginx `/downloads/` alias（location /downloads/ -> /var/www/downloads/）开放随机 token 目录：\n- 目录：/var/www/downloads/dl-6d6213dda8f8/\n- 镜像文件：paperclip-fork-432b0e5e90.tar.gz（1,540,533,317 bytes，docker save | gzip -1）\n- 下载 URL：http://47.107.161.168/downloads/dl-6d6213dda8f8/paperclip-fork-432b0e5e90.tar.gz\n- 校验文件：http://47.107.161.168/downloads/dl-6d6213dda8f8/paperclip-fork-432b0e5e90.tar.gz.sha256\n- README：http://47.107.161.168/downloads/dl-6d6213dda8f8/README.md\n- sha256：ad1c6a85f74c8fd5b5fe72d112bb9b58b1c8a795106c5e4c36a3c95bc2ce46f7\n- 生成时间：2026-12-16T06:24:34Z；过期时间：2026-12-19T06:24:34Z（72h）\n- 自动清理：systemd timer paperclip-dl-dl-6d6213dda8f8.timer -> service 删除该目录（/etc/systemd/system/ 下同名 unit；执行 publish-432b-download.sh 创建）\n- 外网验证：README.md/tar HEAD/sha256 均 HTTP 200；tar Content-Length=1540533317。\n\n【复现外网下载的方法】在 47 上：创建 /var/www/downloads/dl-<random>/；`docker save paperclip-fork:<tag> | gzip -1 > <dir>/paperclip-fork-<tag>.tar.gz`；`sha256sum` 生成 `.sha256`；写 README.md；chown www-data:www-data 并 chmod 644；创建 72h systemd timer 删除目录；nginx 默认站点已有 `/downloads/` alias，无需再改 snippet；从外网探测 URL HTTP 200。\n\n【异机部署交接】后续在外网另一台设备部署时：1) 用上述 URL 下载 tar.gz 与 sha256，`sha256sum -c` 校验；2) `gunzip -c ... | docker load` 得到镜像 paperclip-fork:432b0e5e90；3) 数据卷 owner 必须是 uid 998，运行加 `-e USER_UID=998 -e USER_GID=998 -e PAPERCLIP_BUILD_COMMIT=432b0e5e90fd73e8c16e5566c665f998fa0a32e1`（必须 40 位全量），容器端口 3100，反向代理场景加 `-e PAPERCLIP_BIND_HOST=0.0.0.0`；4) 保持/迁移数据卷、数据库与 secret（镜像/下载包不含 secret），配置 nginx HTTPS 反代与域名，检查 /api/health commit；5) 47 参照容器名 paperclip、host bind 172.18.2.191:3100->3100、nginx https://paperclip.derekworkspacev5.com；完整部署注意 doc/DEPLOYMENT-47.md 与 doc/DEPLOYMENT-INTRANET-89bb.md 的既有约束。\n\n【目标 T2】project-manager-001-ltm-001 与 paperclip 视图",
+      "attributes": [
+        {
+          "name": "date",
+          "value": "2026-12-16"
+        },
+        {
+          "name": "image",
+          "value": "paperclip-fork:432b0e5e90"
+        },
+        {
+          "name": "commit",
+          "value": "432b0e5e90fd73e8c16e5566c665f998fa0a32e1"
+        },
+        {
+          "name": "downloadUrl",
+          "value": "http://47.107.161.168/downloads/dl-6d6213dda8f8/paperclip-fork-432b0e5e90.tar.gz"
+        },
+        {
+          "name": "downloadSha256",
+          "value": "ad1c6a85f74c8fd5b5fe72d112bb9b58b1c8a795106c5e4c36a3c95bc2ce46f7"
+        },
+        {
+          "name": "downloadExpiry",
+          "value": "2026-12-19T06:24:34Z (timer paperclip-dl-dl-6d6213dda8f8.timer, 72h)"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE"
+        }
+      ]
     }
   ],
   "relationships": [
@@ -6672,7 +6708,8 @@
         "paperclip-windows-ssh-opencode-2026-12-15",
         "paperclip-session-2026-11-27-arg23-greeting-gate",
         "2026-11-28-paperclip-chat-latency-arg24",
-        "paperclip-session-2026-11-28-arg24-concurrent-runs"
+        "paperclip-session-2026-11-28-arg24-concurrent-runs",
+        "paperclip-windows-migration-432b-download-2026-12-16"
       ],
       "included_relationships": []
     },
@@ -6775,7 +6812,8 @@
         "2026-11-10-arg19-stuck-recovery",
         "2026-11-10-arg19-disposition-repair-recovery",
         "2026-11-10-120-disk-cleanup",
-        "paperclip-wsl-workspace-migration-2026-11-28"
+        "paperclip-wsl-workspace-migration-2026-11-28",
+        "paperclip-windows-migration-432b-download-2026-12-16"
       ],
       "included_relationships": []
     },
