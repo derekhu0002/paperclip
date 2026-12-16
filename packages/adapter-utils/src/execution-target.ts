@@ -4459,7 +4459,8 @@ export async function startAdapterExecutionTargetPaperclipBridge(input: {
     input.runtimeRootDir?.trim().length
       ? input.runtimeRootDir.trim()
       : path.posix.join(target.remoteCwd, ".paperclip-runtime", input.adapterKey);
-  const bridgeRuntimeDir = path.posix.join(runtimeRootDir, "paperclip-bridge");
+  const bridgeRunId = input.runId.trim().replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 80) || "run";
+  const bridgeRuntimeDir = path.posix.join(runtimeRootDir, "paperclip-bridge", "runs", `run-${bridgeRunId}`);
   const queueDir = path.posix.join(bridgeRuntimeDir, "queue");
   const assetRemoteDir = path.posix.join(bridgeRuntimeDir, "server");
   const bridgeToken = createSandboxCallbackBridgeToken();

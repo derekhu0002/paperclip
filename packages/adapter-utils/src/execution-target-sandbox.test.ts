@@ -2421,6 +2421,81 @@ describe("sandbox adapter execution targets", () => {
     }
   });
 
+  it("isolates callback bridge runtime state per run in a shared workspace", async () => {
+    const rootDir = await createSandboxRoot("paperclip-execution-target-bridge-shared-");
+    const remoteCwd = path.join(rootDir, "workspace");
+    const runtimeRootDir = path.join(remoteCwd, ".paperclip-runtime", "codex");
+    await mkdir(runtimeRootDir, { recursive: true });
+
+    const requests: Array<{ auth: string | null; runId: string | null }> = [];
+    const apiServer = createServer((req, res) => {
+      requests.push({
+        auth: req.headers.authorization ?? null,
+        runId: typeof req.headers["x-paperclip-run-id"] === "string" ? req.headers["x-paperclip-run-id"] : null,
+      });
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    await new Promise<void>((resolve, reject) => {
+      apiServer.once("error", reject);
+      apiServer.listen(0, "127.0.0.1", () => resolve());
+    });
+    const address = apiServer.address();
+    if (!address || typeof address === "string") {
+      throw new Error("Expected the bridge test API server to listen on a TCP port.");
+    }
+    const hostApiUrl = `http://127.0.0.1:${address.port}`;
+    const target: AdapterSandboxExecutionTarget = queueSandboxTarget(remoteCwd);
+    const startBridge = (runId: string) =>
+      startAdapterExecutionTargetPaperclipBridge({
+        runId,
+        target,
+        runtimeRootDir,
+        adapterKey: "codex",
+        hostApiToken: "real-run-jwt",
+        hostApiUrl,
+      });
+    const collectReadyFiles = async (dir: string): Promise<string[]> => {
+      const entries = await readdir(dir, { withFileTypes: true });
+      const found: string[] = [];
+      for (const entry of entries) {
+        const entryPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          found.push(...await collectReadyFiles(entryPath));
+        } else if (entry.name === "ready.json") {
+          found.push(entryPath);
+        }
+      }
+      return found;
+    };
+
+    const [bridgeA, bridgeB] = await Promise.all([startBridge("run-shared-a"), startBridge("run-shared-b")]);
+    try {
+      expect(bridgeA).not.toBeNull();
+      expect(bridgeB).not.toBeNull();
+      expect(bridgeA!.env.PAPERCLIP_API_URL).not.toBe(bridgeB!.env.PAPERCLIP_API_URL);
+      expect(await collectReadyFiles(runtimeRootDir)).toHaveLength(2);
+
+      const fetchMe = (bridge: NonNullable<typeof bridgeA>) =>
+        fetch(`${bridge.env.PAPERCLIP_API_URL}/api/agents/me`, {
+          headers: { authorization: `Bearer ${bridge.env.PAPERCLIP_API_KEY}`, accept: "application/json" },
+        });
+      const responseA = await fetchMe(bridgeA!);
+      const responseB = await fetchMe(bridgeB!);
+      expect(responseA.status).toBe(200);
+      expect(responseB.status).toBe(200);
+      expect(requests.map((request) => request.runId).sort()).toEqual(["run-shared-a", "run-shared-b"]);
+
+      await bridgeA!.stop();
+      const responseBAfterStop = await fetchMe(bridgeB!);
+      expect(responseBAfterStop.status).toBe(200);
+    } finally {
+      await bridgeA?.stop();
+      await bridgeB?.stop();
+      await new Promise<void>((resolve) => apiServer.close(() => resolve()));
+    }
+  });
+
   it("creates a sandbox run log tail factory when bridge streaming is enabled", async () => {
     const rootDir = await createSandboxRoot("paperclip-execution-target-bridge-stream-");
     const remoteCwd = path.join(rootDir, "workspace");
