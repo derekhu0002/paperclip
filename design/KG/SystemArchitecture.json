@@ -253,7 +253,7 @@
       "attributes": [
         {
           "name": "lastSummaryAt",
-          "value": "2026-11-21T13:00:00Z"
+          "value": "2026-11-29"
         },
         {
           "name": "memoryTier",
@@ -634,9 +634,9 @@
           "value": "paperclip-upstream-merge-assessment-2026-10-21（本次事实属性）, threat-intel-center-migration-2026-11-01（上一会话）"
         }
       ],
-      "description": "【当前断点 2026-11-25 · QWE 内网迁移】\n人类将把本 Agent 迁到公司内网后唤醒，续谈\"QwenPaw 攻防实验室（QWE）organization 内网部署\"。已完成且不要重做：\n1) QWE 整套导出：http://47.107.161.168/downloads/qwe-export-20261125-4f7a21/（README/REPOS.md/repos.json/tree.tar.gz/company-export.json/SHA256SUMS），2026-12-02 20:18 CST 自动过期；内网不可达 47 时须提前下载带走。\n2) 7 个 workspace 仓全部已 push（ahead/behind=0）：command/red/blue/remediation/hardening/website/kg-management，均 PRIVATE·derekhu0002。\n3) import preview 200 验证可导入；临时 board key 已吊销；包内无凭据。\n下一步见 T2 断点卡 #qwe-2026-11-25-002（含待办、已知缺口、环境事实）。\n\n【遗留（上一工作流，未完成）】hotfix/2026-11-20-restart-recovery-secrets：热修 + 项目树 P1/P2/P3 已完成并本地验证，待人类验收后 push + PR → 按 doc/DEPLOYMENT-47.md 部署。细节见 T2 #hotfix-branch-2026-11-20-restart-recovery-secrets。#fork-cap-project-tree、#business-status-plugin-2026-11-13 亦保留在 T2。\n\n【已提交】dev/local-install 9ed7630786（design/KG/SystemArchitecture.json + paperclip.qea）。\n\nmemory-capture: argo:design/KG/SystemArchitecture.json#qwe-2026-11-25-002",
+      "description": "【当前断点 2026-11-29 · 47 已部署正常 6.49G 镜像并开放下载】唯一事实源=D:\\Projects\\paperclip（WSL /root/repos/paperclip 将删）。D: HEAD=origin/dev/local-install=856337d116（工作区仅 KG/qea 未提交）。\n- 47 运行 paperclip-fork:856337d116(acc87bb78526, 6.49GB, 干净 USER_UID=998 构建)；health status=ok commit=856337d116…；公网/根 UI=200；插件 project-tree 0.2.0 / business-status 1.9.0 / knowledge-lens 0.2.1 ready；df 66%(40G free)。\n- 下载：http://47.107.161.168/downloads/dl-4dcc0a54f9e5/ （paperclip-fork-856337d116.tar.gz 1.5G，sha256=feb075d9975590a1511fcb0853c113b63974205ed1ce991b75205bac488a7cb6），无自动过期。\n- 回滚：容器 paperclip-before-856337d116-20261128T145137Z + 镜像 8fb7c5e90e。\n- 构建链已修：WSL buildx=v0.39.1；/etc/docker/daemon.json registry-mirrors=docker.m.daocloud.io；正常 docker build 带 USER_UID=998。细节 T2 #deploy-47-2026-11-28-856337-uid998。\n【遗留】1) 等人类试用验收；2) 可选：给下载加自动过期或推 ACR；3) 旧项 hotfix/2026-11-20、QWE 内网迁移见先前记录。",
       "id": "project-manager-session-summary",
-      "name": "T1 会话总结（2026-11-17：QwenPaw 攻防实验室卡死恢复）",
+      "name": "T1 会话总结（2026-11-29：47 部署正常 6.49G 镜像 + 开放下载）",
       "type": "Requirement"
     },
     {
@@ -6137,6 +6137,10 @@
         {
           "name": "prFollowUp2026-11-22",
           "value": "22548: all CI + Greptile pass, mergeState CLEAN。22547: Greptile P1（Sentry 未上报真实异常）— 已修：guard 改到 sentryReady 之后安装；非 EPIPE 时移除自身并 nextTick 重抛，让后续 listener（Sentry）先处理；新增子进程测试（Sentry 收到 TypeError 并退出 / EPIPE 不退出）；新 CI Typecheck+Build 已过，Greptile 已 pass。22549: 关闭——master 根本没 parentProjectId 列，属缺失的 schema/API 特性，非 bugfix；已在 PR 评论说明，不把 bugfix 扩成特性。"
+        },
+        {
+          "name": "upstreamPrStatus2026-12-08",
+          "value": "2026-12-08 核对 paperclipai/paperclip 上作者 derekhu0002 的 PR（共 3 个，非 2 个）：#22548 fix(recovery) SSH 共享路径 lease → MERGED 2026-12-05 ✅；#22547 fix(server) broken socket 不再杀进程 → OPEN（58 checks SUCCESS/3 skipped，已按 greptile 反馈修在 f83c267b5e 并加 child-process 测试，尚无 maintainer 合并；mergeState=UNKNOWN 建议 rebase 或催审）；#22549 fix(projects) 拒绝非法 project parent → CLOSED 未合并（作者主动关：master 无 project parent 字段，依赖未上游的 schema/迁移/API，不把 bugfix 扩成特性）。"
         }
       ],
       "description": "【任务】1) 将本地发现且上游同样存在的问题提 upstream PR；2) 在 47 对外提供最新镜像下载。\n\n【上游 PR（基于 upstream/master 7671e0cf0d，分支在 fork）】\n- https://github.com/paperclipai/paperclip/pull/22547 fix(server): broken socket EPIPE guard（新文件 socket-disconnect-guard + startServer 安装 + 单测）。\n- https://github.com/paperclipai/paperclip/pull/22548 fix(recovery): settle SSH leases that share one workspace path（只修 provider_resource_shared 误判；关联 #15120 / #17291，不重复它们的 sweep teardown 工作）。\n- https://github.com/paperclipai/paperclip/pull/22549 fix(projects): reject invalid project parent links（同公司/非自身/无归档父/无环，create+update）。\n均遵守上游“不包含代码注释”规则；PR 模板完整，无内部/实例引用。CI 已启动（部分 pass，其余 pending）。\n\n【镜像下载】采用既有 nginx /downloads/ alias + 随机 token 目录：/var/www/downloads/dl-8f4e4be79d26/。docker save | gzip -1 生成 1.5GB tar.gz，sha256=f5bf2a50…，README.txt 含 load/run/到期说明；新建 72h systemd timer paperclip-dl-8f4e4be79d26.timer 到期自动删除。已验证本机与公网 HTTP 200（README / tar HEAD）。\n\n【镜像/实例】47 当前运行 paperclip-fork:950c897b98，health ok；回滚镜像 fc8b2022cc 保留。本地 dev/local-install 含若干 memory-only 提交未推（origin 仍为 950c897b98）。",
@@ -6323,6 +6327,262 @@
         }
       ],
       "id": "2026-11-27-github-issue-2-ssh-void-teardown"
+    },
+    {
+      "type": "Requirement",
+      "name": "2026-11-27 issue #2 修复与 47 部署验证 (8fb7c5e90e)",
+      "description": "【修复】commit 8fb7c5e90e（已推送 origin/dev/local-install）：1) sweep 与 orphan SSH settlement 在 run 可证明未启动（legacy + 终结 + 无执行证据）时写 stopped 回执；2) explicit-native-continuation 对 released/expired SSH lease 允许同一 no-start 证明，不再永久 remote_cleanup；未证明的仍阻塞，未对外部 void provider 伪造回执。\n\n【部署】workstation 从 8fb7 构建镜像 paperclip-fork:8fb7c5e90e（SKIP_PROVIDER_PACK=1），docker save→scp→47 docker load；停旧容器并保留 paperclip-before-8fb7c5e90e(a055d014ef) 回滚；新容器沿用原 env/挂载/端口/restart，PAPERCLIP_BUILD_COMMIT=完整 SHA。\n\n【验证】公网 /api/health status=ok commit=8fb7c5e90e…，HTTPS 200；镜像内源码级 6 项 PASS（sweep 回执/无伪造/门禁回退接受与拒绝）；运行中服务验证：插入 pending_cleanup SSH lease+无执行证据 legacy cancelled run，重启触发启动 sweep，service 写入 stopped 回执 PASS；测试数据已删净。\n\n【遗留】非 SSH void provider 与存量 5021 条无回执 lease 的 backfill 未包含；本机 typecheck 仍因既有无关错误失败（chat-publication test、boxd plugin-sdk），DB 套件在 Windows 管理员下跳过。",
+      "id": "2026-11-27-issue-2-47-8fb7c5e90e"
+    },
+    {
+      "attributes": [
+        {
+          "name": "commit",
+          "value": "ecd9ad0ddb (HEAD, dev/local-install, ahead 1 of origin) + 未提交 design/KG/SystemArchitecture.json / paperclip.qea"
+        },
+        {
+          "name": "workspacePath",
+          "value": "/root/repos/paperclip (WSL ocpc, ext4); backup D:\\Projects\\paperclip (Windows, read-only)"
+        }
+      ],
+      "description": "【决策 2026-11-28，人类明确要求】paperclip 工作区从 Windows D:\\Projects\\paperclip 整体迁入 WSL 发行版 ocpc 的真实文件系统 /root/repos/paperclip，此后主要在该目录内使用 Agent。Windows 原目录保留为只读备份（不再开发，内容会逐渐过期）。\n\n【迁移方式（可复用）】1) .git 用 tar 流式复制：`tar -C <win> -cf - .git | wsl.exe -d ocpc -e tar -C /root/repos/paperclip -xf -`，保留 origin=git@github.com:derekhu0002/paperclip.git、upstream=paperclipai/paperclip、全部分支，含未推送提交 ecd9ad0ddb；9p 读约 116MB/s，967MB 的 .git 秒级完成；tar 的 SCHILY.fflags 警告无害。2) `git reset --hard HEAD` 物化工作树（1.5s / 16053 文件，mode 正确、无 CRLF 漂移；源仓 core.autocrlf=false、无 LFS、无 submodule）。3) 只补拷未提交/被忽略的本地状态：design/KG/SystemArchitecture.json、paperclip.qea、design/KG/SystemArchitecture.tombstones.ndjson、design/KG/test-failure-records.json、.opencode/{package.json,package-lock.json,.gitignore}，每个都做 sha256 比对。4) `pnpm install --frozen-lockfile`（20.6s，node_modules 3.0G；node v24.22.0 / pnpm 9.15.4 与 packageManager 一致）。\n\n【不迁移】node_modules（Windows 二进制不可用，重装）、.paperclip-runtime（11.7GB / 21.7 万文件本地运行历史，按人类决定丢弃）、.turbo/ui dist 等构建产物。\n\n【argo-init 结果 /root/repos/paperclip】ARGO INIT OK：schema default / ArchiMate 3.2（archimate-class-matrix，Business Actor）；canonical 107 el / 2 rel / 30 views；ontology ok（64 元素类型 / 11 关系类型、端点矩阵、4 invariants；missing 仅 axioms 类目，默认包本就无 OWL 公理）；ontologyValidation passed；neo4j db=paperclip（repo match yes）initialSync ok、verification match；qea ok target=/root/repos/paperclip/paperclip.qea（repo match yes，411ms）；subdiagramViews drift 0；semanticLifecycle Aligned / verified（Element/ArchitectureRelationship/View 三通道 aligned，无 fullSnapshotFallback）。报告：.argo/temp/argo-harness-init-report.json。\n\n【关键坑】1) PowerShell 5.1 调 `wsl.exe -e bash -lc '...\"...\"...'` 会把内嵌引号与 $(...) 弄坏；改用「PowerShell 单引号 here-string 写脚本 → Base64 → `wsl bash -c \"echo <b64> | base64 -d | bash\"`」。2) `.opencode/.gitignore` 是被 git 忽略的本地文件，纯 git 重建会丢，必须单独补拷，否则 .opencode/package.json 变成未跟踪变更。3) argo-init 的 .qea 全量投影会重写 paperclip.qea（字节与 Windows 侧已不同，属正常重建）。4) Neo4j 仍是 neo4j://127.0.0.1:7687（WSL 可达），库名按仓库目录名派生，所以目录名必须保持 paperclip。\n\n【此后约定】单一事实源＝/root/repos/paperclip（含 design/KG/SystemArchitecture.json 与 paperclip.qea）；Windows 副本不得再写入，否则会与 WSL/Neo4j 分叉。WSL 内启动：`wsl -d ocpc --cd /root/repos/paperclip` 后运行 opencode；/etc/opencode/opencode.json 已全局挂载 argo MCP 与 graph-mcp。",
+      "id": "paperclip-wsl-workspace-migration-2026-11-28",
+      "name": "2026-11-28 工作区整体迁移进 WSL（/root/repos/paperclip）+ argo-init",
+      "testcases": [
+        {
+          "acceptanceCriteria": "status=ok; neo4j.database=paperclip with verification.matches=true; qeaFullProjection target endswith /root/repos/paperclip/paperclip.qea; semanticLifecycle.state=Aligned; git status lists only design/KG/SystemArchitecture.json and paperclip.qea as modified",
+          "description": "GIVEN the paperclip repo is migrated to /root/repos/paperclip on WSL ocpc, WHEN argo-init runs in that directory, THEN status is ok, neo4j.database equals the repo basename with verification match, qeaFullProjection.qea is the repo's own paperclip.qea, and semanticLifecycle.state is Aligned. GIVEN the WSL checkout, WHEN git status runs, THEN only the intentionally carried uncommitted files are modified.",
+          "Input": "wsl -d ocpc -e bash -lc 'cd /root/repos/paperclip && argo-init --json' && wsl -d ocpc -e bash -lc 'cd /root/repos/paperclip && git status --porcelain'",
+          "name": "AT WSL workspace migration acceptance",
+          "type": "Acceptance Test"
+        }
+      ],
+      "type": "Requirement"
+    },
+    {
+      "description": "【任务】核对并部署最新镜像到 47；修好 WSL 构建链后做正常 6.5G 镜像、部署验证、开放下载。\n\n【事实源】唯一=D:\\Projects\\paperclip（WSL /root/repos/paperclip 将删）；D: HEAD=origin/dev/local-install=856337d116（fix(runs): prove SSH remote stop from run-scoped process evidence）。\n\n【修复构建链】WSL ocpc 的 docker-buildx 损坏→下载 v0.39.1 覆盖 /root/.docker/cli-plugins/docker-buildx；Docker Hub 直连被墙(registry-1.docker.io 超时)但 daocloud/1panel 镜像可达→写 /etc/docker/daemon.json {\"registry-mirrors\":[\"https://docker.m.daocloud.io\"]} 并 systemctl restart docker；npmjs/rust-lang/crates.io 均 200。\n\n【正常镜像】在 /mnt/d 干净 worktree(856337d116) 上 DOCKER_BUILDKIT=1 docker build --target production --build-arg USER_UID=998 --build-arg USER_GID=998 --build-arg PAPERCLIP_BUILD_VERSION=0.1.0-fork --build-arg PAPERCLIP_BUILD_COMMIT=856337d116… --build-arg PAPERCLIP_SKIP_PROVIDER_PACK=1 → paperclip-fork:856337d116 (acc87bb78526, 6.49GB)。验证 node uid=998、/app/node_modules+embedded-pg lib=998、build-info=856337d116、含 ssh-remote-stop。\n\n【部署验证】47 容器 paperclip 运行 paperclip-fork:856337d116；公网 /api/health status=ok commit=856337d116…（200）；根 UI 200；embedded PG 复用 998 卷；插件 project-tree 0.2.0 / business-status 1.9.0 / knowledge-lens 0.2.1 全 ready。df 66%(40G free；已删 13.3G 派生镜像与旧 tar)。\n\n【开放下载】nginx /downloads/ → /var/www/downloads/；目录 /var/www/downloads/dl-4dcc0a54f9e5/：paperclip-fork-856337d116.tar.gz（1.5G，sha256=feb075d9975590a1511fcb0853c113b63974205ed1ce991b75205bac488a7cb6）+ .sha256 + README.md；URL http://47.107.161.168/downloads/dl-4dcc0a54f9e5/ （HEAD 200）。未设自动过期。\n\n【发布路径】WSL docker save|gzip -1（1.5G）→ scp → 47 docker load。\n\n【回滚】容器 paperclip-before-856337d116-20261128T145137Z + 镜像 paperclip-fork:8fb7c5e90e。\n\n【坑】1) 镜像 baked uid 必须=数据卷属主 998，否则 embedded-postgres libcrypto.so.1.1 符号链接 EACCES 崩溃循环；2) WSL buildx 坏+无 registry mirror→需替换 buildx 并配 daemon.json mirror；3) PowerShell→wsl 嵌套引号极易被打散，改用脚本文件（bash /mnt/d/...sh）；4) 健康检查勿用 grep '\"status\":\"ok\"'（会匹配嵌套 databaseBackup.status），看顶层；5) chown -R 派生镜像会 copy-up 翻倍(13.3G)，已改为全量 998 构建(6.49G)。\n\nmemory-capture: argo:design/KG/SystemArchitecture.json#deploy-47-2026-11-28-856337-uid998",
+      "id": "deploy-47-2026-11-28-856337-uid998",
+      "name": "2026-11-29 47 部署 paperclip-fork:856337d116（6.49G 正常构建）+ 开放下载",
+      "type": "Requirement",
+      "attributes": [
+        {
+          "name": "commit",
+          "value": "856337d116906d834dabe2301206b060eb5b23af",
+          "description": "image built from this commit"
+        },
+        {
+          "name": "image",
+          "value": "paperclip-fork:856337d116 (acc87bb78526, 6.49GB, clean USER_UID=998 build)"
+        },
+        {
+          "name": "date",
+          "value": "2026-11-29"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE"
+        },
+        {
+          "name": "verification",
+          "value": "47 health status=ok commit=856337d116…; public+root UI 200; PG reused 998 volume; plugins project-tree 0.2.0/business-status 1.9.0/knowledge-lens 0.2.1; df 66%"
+        },
+        {
+          "name": "rollback",
+          "value": "container paperclip-before-856337d116-20261128T145137Z + image paperclip-fork:8fb7c5e90e"
+        },
+        {
+          "name": "download",
+          "value": "http://47.107.161.168/downloads/dl-4dcc0a54f9e5/ (paperclip-fork-856337d116.tar.gz 1.5G, sha256=feb075d9975590a1511fcb0853c113b63974205ed1ce991b75205bac488a7cb6)"
+        }
+      ]
+    },
+    {
+      "id": "paperclip-exec-agent-restart-verify-2026-12-03",
+      "type": "Requirement",
+      "name": "2026-12-03 重启后执行机 Agent 验证（Argo MCP / Windows Neo4j / 语义检索）",
+      "description": "【任务】Windows 重启后，确认本机 Paperclip 执行机（WSL ocpc）中的 Agent 能否正常运作：①外网访问；②Argo MCP 读写；③读写 Argo MCP 时访问 Windows 上的数据库；④语义检索。\n\n【结果/证据】全部通过：\n1) 外网：DNS 解析正常（baidu / aliyuncs embedding / dashscope / argo.derekworkspacev5.com / npm），443 全通，npm HTTP 200；从 WSL 到 embedding 443 亦通。\n2) Argo MCP：queryNeo4jGraph / memory_search / getSystemArchitecture 读正常；updateArchitectureElement 写入 project-manager-001 探针属性返回 written=true、neo4jSync=passed、embeddingLifecycle=Aligned、qeaProjection=passed，Cypher 回读确认已落 Neo4j；随后删除属性回滚，回读 probeStillPresent=false，图保持干净。\n3) Windows 数据库：Neo4j Desktop 2026.07.1 在 Windows 127.0.0.1:7687；Windows 侧 driver 读=1、写=1、删后残留=0，paperclip 库 109 Element；WSL 侧经 neo4j://172.21.80.1:7687（iphlpsvc 端口代理，同一实例）读=109、写=1、残留=0。\n4) 语义检索：getSystemArchitecture 返回 semanticRetrieval=invoked，命中 semanticScore 0.99/0.98；embedding 端点 HTTP 200（qwen3.7-text-embedding），rerank 443 通。\n\n【关键接口/决策】执行机 Agent 在 WSL ocpc 内：opencode MCP 配 argo（/root/.argo/scripts/argo-mcp-server.js）+ graph-mcp remote，均 enabled；WSL 的 ~/.argo/.env 用 172.21.80.1:7687 访问 Windows Neo4j。\n\n【坑/要点】WSL 为 NAT 模式：WSL 内 127.0.0.1:7687 CLOSED，必须用 Windows 主机地址 172.21.80.1:7687；该端口由 svchost iphlpsvc 代理到同一 Neo4j 实例。修改 WSL .env 时不要把 Neo4j 地址写回 127.0.0.1。\n\n【附带缺口】principle index 元素 principle-index-001 在本图声明缺失（schema.principleIndex.status=declared-missing），本次不影响运维验证，待补建。\n\n【目标 T2 元素】project-manager-001-ltm-001\n\nmemory-capture: argo:design/KG/SystemArchitecture.json#paperclip-exec-agent-restart-verify-2026-12-03",
+      "attributes": [
+        {
+          "name": "memoryTier",
+          "value": "T2"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE"
+        },
+        {
+          "name": "sessionDate",
+          "value": "2026-12-03"
+        },
+        {
+          "name": "lastSummaryAt",
+          "value": "2026-12-03"
+        }
+      ]
+    },
+    {
+      "id": "diag-47-login-rate-limit-2026-12-08",
+      "type": "Requirement",
+      "name": "Paperclip 47 无法登录根因：Better Auth 共享限流桶（客户端 IP 无法解析）",
+      "description": "【诊断 2026-12-08】用户报告 47 服务器 Paperclip 服务无法登录。结论：服务本身健康，故障在登录/鉴权限流层。\n\n【事实/证据】1) 容器 paperclip Up 8 days（镜像 paperclip-fork:856337d116），/api/health status=ok commit=856337d116…，disk 67%，root 与 /login 均 200 → 非宕机。2) deploymentMode=authenticated（config.json server §），因此 server/src/auth/better-auth.ts buildBetterAuthRateLimitOptions 默认 enabled=true（PAPERCLIP_AUTH_RATE_LIMIT_ENABLED 未设置）。3) buildBetterAuthAdvancedOptions 只设 cookiePrefix/useSecureCookies，未设 advanced.ipAddress.ipAddressHeaders / trustedProxies；容器 env 也无 TRUST_PROXY，nginx 前置未把可信客户端 IP 传给 Better Auth。日志 2026-12-08T00:21:31Z 明确 WARN：[Better Auth] Rate limiting could not determine a client IP and is falling back to a single shared per-path bucket。4) 复现：对 /api/auth/sign-in/email 连发 4 次，前 3 次 401，第 4 次 429 Too many requests，x-retry-after: 9 → 全实例共享一个每路径桶，约每 10s 仅容许 ~3 次登录，之后正确密码也会被 429 拦截，表现为『无法登录』。\n\n【决策】根因=共享限流桶，不是数据库/容器/磁盘/证书。\n【修复建议】A 立即恢复登录：容器加 -e PAPERCLIP_AUTH_RATE_LIMIT_ENABLED=false 重启（测试即用此开关）。B 正解：在 better-auth advanced.ipAddress 配置 ipAddressHeaders=[\"x-forwarded-for\"] + trustedProxies（对应前端代理网段），并给 server 设 TRUST_PROXY，使限流按真实客户端 IP 分桶；同时确认前置代理转发 X-Forwarded-For。属代码+配置变更（Tier 2），需人类批准后再改动。\n\n【陷阱】exposure=private + HTTPS 由本机之外的前置终结（本机无 443/cloudflared，docker 仅发布 172.18.2.191:3100），所以真正的客户端 IP 只有前置代理知道，必须显式转发+信任。",
+      "attributes": [
+        {
+          "name": "memoryTier",
+          "value": "T2"
+        },
+        {
+          "name": "createdAt",
+          "value": "2026-12-08"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE"
+        },
+        {
+          "name": "instance",
+          "value": "47.107.161.168 / paperclip-fork:856337d116 / deploymentMode=authenticated"
+        },
+        {
+          "name": "resolution",
+          "value": "2026-12-08 已临时恢复：按原 spec 重建容器并新增 -e PAPERCLIP_AUTH_RATE_LIMIT_ENABLED=false。验证：health status=ok/ready、commit=856337d116、5 次 sign-in 探测全 401（无 429）、公网 / 与 /login=200。注意：重建后 startup recovery 约 7 分钟才转 ready（实例 8 天状态量，ownership reconciliation 335 项，属正常，非卡死）。"
+        },
+        {
+          "name": "rollbackContainer",
+          "value": "paperclip-preloginfix-20261208T002712Z（已停止，Exited 143=SIGTERM）；更早 paperclip-before-856337d116-20261128T145137Z 仍在。"
+        },
+        {
+          "name": "persistenceWarning",
+          "value": "PAPERCLIP_AUTH_RATE_LIMIT_ENABLED=false 只存在于当前容器运行时，不在镜像/compose 里；若按 doc/DEPLOYMENT-47.md 的 docker run 重建将丢失，问题复发。正解仍是配 advanced.ipAddress + TRUST_PROXY。"
+        },
+        {
+          "name": "whyWorkedBefore",
+          "value": "非近期部署改动：限流代码自 2026-07-14 cfa5e0704e 起已在所有近期镜像（3cb59953/1576ba6/294f9f085/8fb7c5e90e 均为其子孙）；better-auth 1.6.20 自 2026-06-23；旧容器同为 authenticated 且无 override。属长期潜伏缺陷——仅当全实例约 10s 内登录尝试超过 ~3 次（密码重试/多人并发）才触发 429；平时零星登录不会碰到，故此前看着没事。"
+        }
+      ]
+    },
+    {
+      "attributes": [
+        {
+          "name": "memoryTier",
+          "value": "T2"
+        },
+        {
+          "name": "status",
+          "value": "ACTIVE"
+        },
+        {
+          "name": "sessionDate",
+          "value": "2026-12-13"
+        },
+        {
+          "name": "lastSummaryAt",
+          "value": "2026-12-13"
+        }
+      ],
+      "description": "【任务 2026-12-13】Windows 重启（2026-12-12 03:52）后确认本机 WSL(ocpc) 执行体：①环境是否启动；②能否唤醒执行；③能否访问 ArchGraph（规则/MCP）。\n\n【结果】控制面=47（paperclip-47 100.104.78.115）：容器 paperclip Up 5d、argo-neo4j Up 7w、/api/health ok、commit=856337d116（与 D:\\Projects\\paperclip HEAD 一致）、主机 55d 未重启；裸 IP 502 属默认 vhost，域名 https://paperclip.derekworkspacev5.com 200。WSL ocpc：systemd running、0 failed，ssh/sshd/tailscaled/paperclip-keepalive/ts-keepalive/docker active，sshd:2222 + opencode web:4096(/global/health 200)，Tailscale 100.87.205.43 online；53 个环境全部 status=active（51 个指向本机 100.87.205.43:2222），48 个不同 remoteWorkspacePath 全部存在、可 realpath、可读写；非交互 SSH PATH 含 /usr/local/bin 且 opencode/argo-init/node 可解析；WSL→47:22 通、47→WSL:2222 可达（无 key 时 Permission denied=传输正常）、WSL→控制面 https health=200、WSL→GitHub=200。ArchGraph：argo-init 在 /mnt/d/Projects/paperclip 全绿（mcp 18 tools、canonical 111 el/2 rel/30 views、neo4j db=paperclip initialSync match、qea ok、semanticLifecycle Aligned）；本地 argo MCP initialize+tools/list 正常；graph-mcp remote(https://argo.derekworkspacev5.com/mcp) initialize 200；全局规则 /root/.config/opencode/AGENTS.md(28KB ArchGraph 规则)+/etc/paperclip/instructions/paperclip-runtime.md+argo-wakeup 插件在位；Neo4j 经 172.21.80.1:7687 可达（WSL 内 127.0.0.1:7687 CLOSED 属 NAT 预期）。\n\n【发现/坑】1) 唤醒未实测：近 48h 无 run、无 running/queued，但也无 todo/in_progress 指派（仅 16 in_review + 7 backlog），故“没跑”=没活，非故障；最后一次真实执行 2026-12-08 威胁情报中心 22 runs 全部 succeeded，SSH lease 全部 released。2) 2026-12-13 全天 113 条 manual wake 全部 skipped(issue_state_guard_mismatch)，idempotency=queued-comment-delivery，指向已完成 QWE-5 的评论投递重试循环，非环境问题。3) WSL2 · paperclip 环境 remoteWorkspacePath 仍指 /root/repos/paperclip（HEAD b754b9c3，旧），权威为 D:\\Projects\\paperclip(856337d116)，与 T1『WSL 副本将删』不一致，唤醒会跑进旧工作区。4) WSL2 · paperclip-demo 主机 100.124.215.84 Tailscale 离线 19d。5) principle-index-001 仍 declared-missing（沿用 12-03 旧缺口）。\n\n【下一步】建议经人类授权做一次真实唤醒实测（建 1 个 todo 小 issue 指派本机 WSL agent，或 CLI 登录后 manual wake）；把 WSL2 · paperclip 环境路径改为 /mnt/d/Projects/paperclip；排查 queued-comment-delivery 重试循环。\n\nmemory-capture: argo:design/KG/SystemArchitecture.json#paperclip-wsl-exec-verify-2026-12-13",
+      "id": "paperclip-wsl-exec-verify-2026-12-13",
+      "name": "2026-12-13 重启后 WSL 执行体验证（环境/唤醒/ArchGraph）",
+      "type": "Requirement"
+    },
+    {
+      "id": "paperclip-windows-ssh-opencode-2026-12-15",
+      "type": "Requirement",
+      "name": "2026-12-15 Windows SSH 执行机原生 OpenCode 支持",
+      "description": "【任务】在 47 控制面经 SSH 直连 Windows OpenSSH 执行机，直接运行原生 Windows opencode（工作区 D:\\Projects\\...），不经过 WSL；迁移原 WSL remote environments/workspaces/规则/MCP/ARGO，并验证所有执行体。\n\n【实现与提交】\n- ff236bdb0f：Windows SSH 原生 OpenCode 支持（PowerShell→Git Bash 包装、Windows 路径/secret/bridge/platform 识别、Windows stop pid-file 等）。\n- b1a888d420：修复 PowerShell 原生参数引号破坏，脚本改临时文件 + bash -l。\n- 09c38cfd70：Windows callback bridge Start-Process 脱离 SSH handle、Windows PID 检查/终止、export 替代 env。\n- 432b0e5e90：修复 remote OpenCode 配置继承：remote ambientConfigHome 使用远端 ~/.config 而非控制面 host XDG_CONFIG_HOME；把上传的 runtime opencode.json 通过 OPENCODE_CONFIG 合并，使 per-agent config 同时获得 MCP/instructions/plugins 与 permission/providers/small_model。\n\n【数据迁移】51 个 WSL remote 环境切到 100.66.122.62:2222 / remoteadmin / D:/Projects Windows 路径（host、workspace、secret material、127 agents、11 projects、25 project_workspaces 已改）；34 个 vsoc/威胁情报中心 agent 的 command `/usr/local/bin/opencode` 改为 `opencode`。未迁移唯一离线环境 b42f18c6-...（100.124.215.84 paperclip-demo，SSH 不可达）。已复制 WSL-native workspaces 到 D:/Projects/...；argo-economy 按 WSL head 069b311 重新同步；migrated repos 设置 core.filemode=false。\n\n【关键修复/坑】\n- Windows Git Bash 的 ~/.local/bin/env shim 遮蔽 /usr/bin/env：改名为 uv-env.sh 并更新 .profile。\n- OpenCode agent config 目录曾只同步 skills 而缺少 opencode.json/AGENTS.md，导致 agent 会话无 MCP 工具且规则不生效；根因是 host XDG_CONFIG_HOME 被当成 remote ambientConfigHome；修复后 AIS-38 及所有公司复测均加载 Argo/graph-mcp 与 AGENTS 规则。\n- WSL.legacy command `/usr/local/bin/opencode` 在 Windows 不存在，导致 VSO/CTI 首批失败；改 `opencode` 后 VSO-77/CTI-103 成功。\n- Windows Git 默认 autocrlf=true 和 filemode 差异使迁移副本显示大量修改；设置 core.filemode=false 并确认内容一致。\n\n【部署】本地构建 paperclip-fork:432b0e5e90 并传 47 docker load；部署脚本 /root/deploy-432b0e.sh；health commit=432b0e5e90fd73e8c16e5566c665f998fa0a32e1；旧容器/镜像保留回滚。\n\n【验证】\n- 51/52 SSH 环境 probe OK（唯一失败为离线 big-laptop b42f18c6）；48 个唯一 Windows workspace 的 Argo MCP queryNeo4jGraph schema 全部 passed。\n- 118 个本地 active opencode_local agent 静态校验：workspace/ARGO_REPO_ROOT 存在、git+design/KG/SystemArchitecture.json、model、directRemoteWorkspace、ARGO_ENV_FILE 全部满足；仅离线 big-laptop 1 个 agent 例外。\n- 每公司真实只读端到端验证全部 done 且报告包含 Argo MCP queryNeo4jGraph/memory_search、graph-mcp、规则文件证据：AIS-38、AIC-205、ARGA-8、IPD-139、QWE-404、ARG-28、VSO-77、CTI-103；AIS-37 初测 done。\n- 图谱合入 WSL 提交 b754b9c3f3 中 Windows 缺失的 4 条历史记忆元素（ARG-23/ARG-24 会话与 SSH stop proof），Windows kept newer 11-29 T1/12月 entries。\n\n【关键决策】复用 POSIX/Git Bash 脚本而非重写 PowerShell；remote agent config 用 per-agent XDG + OPENCODE_CONFIG 叠加，既隔离 skills 又保留共享 MCP/规则与 runtime 权限。\n\n【目标 T2 元素】project-manager-001-ltm-001\n\nmemory-capture: argo:design/KG/SystemArchitecture.json#paperclip-windows-ssh-opencode-2026-12-15"
+    },
+    {
+      "attributes": [
+        {
+          "name": "memoryTier",
+          "value": "T2"
+        },
+        {
+          "name": "sessionDate",
+          "value": "2026-11-27"
+        },
+        {
+          "name": "timezone",
+          "value": "UTC"
+        },
+        {
+          "name": "task",
+          "value": "ARG-23"
+        },
+        {
+          "name": "outcome",
+          "value": "greeting-only; closed done under task_memory_required gate"
+        }
+      ],
+      "description": "【任务记录 2026-11-27】Paperclip ARG-23 \"Greet user and confirm the concrete task\"（描述仅 \"hi\"），UTC。\n\n【结果与证据】\n- 身份：项目经理 · paperclip（91ccc3f1-162d-4264-8331-c5e6e4f55353），company 54b2a2a2-fca9-4262-9688-8db4e0688a06。\n- 唤醒：heartbeat_timer（PAPERCLIP_RUN_ID=94fe8b70-f21e-4de3-a1dc-b3a8bce6a3dd）；inbox-lite 为空，仅 ARG-23 处于 in_review。\n- 前次运行已把标题改为正式名、用 ask_user_questions（id 3ca24b79…，human_only）提问；本次发现该交互已被用户 answered（resolvedAt 2026-11-27T19:55:05Z），答案 \"just greeting\"。\n- 动作：checkout（expectedStatuses 含 in_review）→ 状态转 in_progress；拟 PATCH status=done 时被 409 task_memory_required 拦截。\n- 修复：按关闸要求在该 Actor 的 T2 视图 project-manager-001-ltm-001 写入本元素，随后在关闭评论末尾附 `memory-capture: argo:design/KG/SystemArchitecture.json#paperclip-session-2026-11-27-arg23-greeting-gate`。\n- 无代码/文件/commit 变更；未运行测试（纯问候，无可执行改动）。\n\n【关键决策与理由】\n1) 判定任务确实可动作：交互状态 answered=有新的用户输入，故不能按“无新增评论就跳过”处理；理由：answer 本身即新 input。\n2) 处置为 done 而非继续 in_review：用户明确 \"just greeting\"，无后续工作，留 in_review 属无活路的假等待。\n3) 记忆写在本 Actor 的 T2 子视图（parent_element_id=project-manager-001），而非新建顶层元素；否决 bulk 写入/跳过。\n\n【坑与修复】\n1) 症状：PATCH 关闭返回 409 `task_memory_required`（attempt 1/2）。原因：Paperclip 在任务结束前要求先写 T2 图记忆并带 memory-capture 标记。修复：写 T2 元素 + 评论末行加标记。\n2) 症状：心跳看起来“无工作”。原因：in_review + 交互已 answered 未在 inbox-lite 体现为新评论。修复：主动查 /interactions 状态与 result，别只依赖 comment 游标。\n3) 症状：旧运行摘要称问题“已在 thread 提问”。原因：实际是 ask_user_questions 交互而非仅评论。修复：以 interactions API 为准判断等待/可继续。\n\n【目标 T2 元素】paperclip-session-2026-11-27-arg23-greeting-gate（本元素，视图 project-manager-001-ltm-001）。",
+      "id": "paperclip-session-2026-11-27-arg23-greeting-gate",
+      "name": "会话记录 2026-11-27：ARG-23 纯问候任务与 task_memory_required 关闸",
+      "type": "Requirement"
+    },
+    {
+      "id": "2026-11-28-paperclip-chat-latency-arg24",
+      "type": "Assessment",
+      "name": "2026-11-28 Paperclip Agent 聊天卡顿诊断（ARG-24）：慢而非死锁",
+      "description": "【现象】用户反馈'跟你聊天时你的 chat 又卡了'（ARG-24，company 54b2a2a2 paperclip 项目）。上一轮聊天是 ARG-23('hi'→agent 问'要点什么'→用户答'just greeting'→agent 收尾)。时间线：19:53:25 创建；assignment run 325ac8e6 用 ~85s 才发出澄清问题；用户 19:55:05 作答；最终回复 19:56:33 才落地（再 ~88s）。一次问候总耗时 ~3 分钟，体感即卡住。\n\n【结论】不是死锁/崩溃/进程挂起：所有 run 的 livenessState=advanced、无 process_detached、无残留 recoveryAction/lease。是每轮响应过慢。\n\n【证据（run 表）】①325ac8e6 assignment, 67.7k input/1.37M cached/7.8k output, 94s；②94fe8b70 timer, 49.5k input/1.04M cached, 101s，实际由它'抢答'收尾；③14953cf8 automation(resolved-interaction 续跑) createdAt 19:55:06 但 startedAt=null 从未启动，19:56:43 因 issue 已 done 被判 stale 取消（issue_not_in_progress / stale_queued_run_gate）——maxConcurrentRuns=1 下 timer run 占用唯一并发槽，扰乱了作答续跑；④activity 19:56:00 出现 issue.memory_gate_blocked（缺 memory-capture 标记，补写后多花 ~33s）。\n\n【根因】1) 每轮指令体量：/etc/opencode/AGENTS.md(ARGO 全局规则 30KB)+仓库 AGENTS.md(12KB)+paperclip-runtime+~40 skill 描述，每轮全量重载。2) ARGO STEP 0 强制启动仪式（'每条消息含问候都必须'跑 schema→Actor→内存→原则→recall 4-6 次工具调用）。3) 服务端 issue-memory-gate.ts 在 issue→done 时强制 memory-capture 标记，否则 409 拦一次逼模型重生成。4) heartbeat timer run 与作答续跑 run 在 maxConcurrentRuns=1 下竞争，造成单轮双重执行。\n\n【修复方向】A(收益最大) 把 ARGO 全局规则从机器级 /etc/opencode/AGENTS.md 收窄到 ArchGraph/架构类项目，普通 Paperclip 聊天不再付税；B 降低/关闭本 agent 300s 心跳 timer（聊天已由 assignment/comment/作答唤醒）；C 仅知晓，聊天用 memory-capture: none 豁免。A 影响全机多公司 agent，需人类批准；B 仅本 agent、可逆。\n\n【证据来源】server/src/services/issue-memory-gate.ts:37-39（PAPERCLIP_DONE_MEMORY_GATE 开关）；server/src/modules/run-dispatch/domain/policy.ts:527-529（resolved-interaction continuation 过期取消，属预期去重）。"
+    },
+    {
+      "attributes": [
+        {
+          "name": "memoryTier",
+          "value": "T2"
+        },
+        {
+          "name": "sessionDate",
+          "value": "2026-11-28"
+        },
+        {
+          "name": "timezone",
+          "value": "UTC"
+        },
+        {
+          "name": "task",
+          "value": "ARG-24"
+        },
+        {
+          "name": "runId",
+          "value": "6a6eb274-ad12-4af4-85c4-0aad78274e3f"
+        },
+        {
+          "name": "wakeReason",
+          "value": "heartbeat_timer"
+        },
+        {
+          "name": "concurrentRunLived",
+          "value": "e6b6893d-7ca4-4d1d-b0cd-0448a6f58371 (issue_commented)"
+        },
+        {
+          "name": "outcome",
+          "value": "stood down to avoid workspace race; reported live duplicate-run evidence; config fix blocked by bridge 403"
+        }
+      ],
+      "description": "【任务记录 2026-11-28 · ARG-24『排查并解决 Agent 聊天卡顿』】\n\n【唤醒与上下文】\n- 本 run：6a6eb274-ad12-4af4-85c4-0aad78274e3f，wake=heartbeat_timer，UTC 00:57:18 启动；PAPERCLIP_TASK_ID 未设置。\n- inbox-lite 仅 ARG-24（6bcd6a4b-0011-4d28-873a-3b2927c96f3e，in_progress，assignee=本人）。heartbeat-context 的 activeRun=e6b6893d-7ca4-4d1d-b0cd-0448a6f58371（00:46:56 起，status=running）。\n- 用户已在 00:46:55 通过 interaction f9847d30（human_only）选定 fixpath=a『A｜我修复并部署』。\n\n【现场证据（关键）】\n- 按 cwd + PAPERCLIP_RUN_ID 核对真实进程：pid 33711 = opencode run，PAPERCLIP_RUN_ID=e6b6893d…，wake=issue_commented，cwd=/root/repos/paperclip，仍在运行；pid 48904 = 本 run 6a6eb274…，wake=heartbeat_timer，同一 cwd。两个 run 在同一工作区并发存活。\n- e6b6893d 正在实现方案 A（SSH 真实远端停止 + 回执），00:58:36 提交 856337d116『fix(runs): prove SSH remote stop from run-scoped process evidence』（新增 server/src/fork/ssh-remote-stop.ts 与 .test.ts，并改 environment-runtime / explicit-native-continuation / heartbeat/recovery / ssh-remote-termination.test.ts）。\n- 根因：本 agent 的 heartbeat.maxConcurrentRuns=20（标准应为 1，见 paperclip-47-heartbeat 条目的 drift20261128）。skipTimerWhenNoActionableWork 只在没有 actionable issue 时跳过；ARG-24 处于 in_progress 且指派本人，属 actionable，timer 照常起，20 的并发上限使 timer run 与 comment 续跑 run 同时执行 → 同一工作区竞争、重复烧 token、git 状态互踩，即体感『聊天又卡了』。\n\n【关键决策与理由】\n1. 确认 e6b6893d 是活的（不是僵尸）后立即停手：本 run 不做任何文件写入、提交或部署，避免与它抢同一 worktree（否则会破坏正在进行的修复）。本 run 只做只读检查。\n2. 不 PATCH ARG-24 状态，保持 in_progress，由 e6b6893d 继续完成 A；只在 issue 上补一条现场证据评论。\n\n【坑与修复】\n- 坑：凭 status=running + lastConfirmedActivityAt 判断『僵尸 run』很容易误判；必须用 pgrep + /proc/<pid>/cwd + /proc/<pid>/environ 的 PAPERCLIP_RUN_ID 核对真实进程，再决定是否接手。\n- 待修：把本 agent 的 heartbeat.maxConcurrentRuns 改回 1。本 run 的 PATCH /api/agents/:id 被 bridge 403 拒绝，需 board/operator 或具备该路由的 run 执行；并按既有坑把完整 runtimeConfig 回传。\n\n【未做/缺口】\n- 未运行测试、未提交、未部署（避免与 e6b6893d 冲突）；未创建缺失的 principle-index-001（schema 报 declared-missing，需人类伙伴确认后再建）。",
+      "id": "paperclip-session-2026-11-28-arg24-concurrent-runs",
+      "name": "会话记录 2026-11-28：ARG-24 并发重复 run 现场与处置",
+      "type": "Requirement"
+    },
+    {
+      "type": "Requirement",
+      "name": "2026-11-28 ARG-24 SSH remote stop proof：修复、验证与部署",
+      "description": "【任务】人类在 ARG-24 选定 A（修复并部署）解决 ARG-21 chat 卡 remote_cleanup（GitHub issue #2 的线上实例）。\n\n【结果与证据】\n- 根因：legacy SSH run 已 invoke 模型后被 operator 取消，release 只断开本地 ssh 客户端、不写 remote-termination 回执；sweep 还无条件写 cleanup_status=success 造成“success 但无回执”。continuation gate 只看回执或无启动证据，故永久 remote_cleanup。\n- 修复 commit 856337d116906d834dabe2301206b060eb5b23af（branch dev/local-install，已 push）：新增 server/src/fork/ssh-remote-stop.ts。适配器把 PAPERCLIP_RUN_ID 注入远端进程 env，故可经 SSH 扫描 /proc/<pid>/environ 精确定位该 run 的远端进程，TERM→KILL 后复扫；仅当全部消失才写 stopped 回执。不可达/有残留/run 仍活动 → 不写回执，原安全门保持关闭。\n- 挂载点：recovery sweep（不再无回执写 success）、releaseRunLease、explicit-native-continuation gate（dryRun 只读）；settlement 事务内暂不发起 SSH。\n- 测试：server/src/fork/ssh-remote-stop.test.ts 6/6 通过（真实本地 sh 脚本杀进程组 + 仅精确 run id + 转义；DB 回执持久化/拒绝仍运行/拒绝 native/拒绝活动 run）；ssh-remote-termination.test.ts 12/12；explicit-native-continuation.test.ts 436/436；server typecheck 通过。本机以 root 无法跑 embedded postgres，改用一次性 postgres:16.4 容器作外部测试库。pnpm verify 退出 2（分支相对 origin/master 变更面过大），按 AGENTS 交给 CI。\n- ARG-21（lease 451f9a58，run ba75ad39）：本机实测已无该 run id 的远端进程；board 已于 2026-11-28T01:47:47Z 写入 operator_attested_remote_process_gone 回执（issue 仍 blocked，等下一次唤醒由 gate 放行）。\n- 部署：workstation 以 Dockerfile 的 classic-builder 等价替换（仅把唯一 BuildKit 语法 COPY --parents 展开为 9 条显式 COPY，因本机 buildx 缺失）构建 paperclip-fork:856337d116（--target production, PAPERCLIP_SKIP_PROVIDER_PACK=1），docker save|gzip|ssh|docker load 到 47。\n- 容器切换脚本 /root/deploy-856337d116.sh 在 47 以 setsid 就绪：等待 heartbeat_runs 无 running/queued/scheduled_retry/process_detached 后 docker stop/rm/run（沿用原 env-file/挂载/端口/restart，PAPERCLIP_BUILD_COMMIT=完整 SHA），校验 /api/health commit 与新模块文件，失败自动回滚到 8fb7c5e90e；日志 /root/deploy-856337d116.log。故意不立即停容器：当前 run 由该容器监管，贸然重启会造成自身 run 孤儿化（正是本 bug 的形态）。\n\n【关键决策与理由】\n1) 用真实远端进程身份（PAPERCLIP_RUN_ID）而非 exitCode/lease 释放合成回执：只有前者是真实停证，后者会让后续 run 并发进入共享工作区。\n2) 不按 workspace/cwd 杀进程：共享工作区会误杀当前 agent；必须精确 run id。\n3) 延迟容器切换至调度空闲：避免制造新的孤儿 run。\n\n【坑与修复】\n1) docker classic builder 不支持 COPY --parents → 生成等价临时 Dockerfile；BuildKit/buildx 不可用（下载 buildx 失败）。\n2) 本机 root 使 embedded-postgres 拒绝启动 → 用一次性 postgres 容器外部库；同时修正两个测试文件在 external 已配置时仍探测 embedded 的加载期缺陷。\n3) 测试中 sleep 被 TERM 后成僵尸导致 kill(pid,0) 仍 true → 改为等待 child 'exit' 事件。\n\n【目标 T2 元素】本元素（视图 project-manager-fork-decoupling-001）。",
+      "attributes": [
+        {
+          "name": "commit",
+          "value": "856337d116906d834dabe2301206b060eb5b23af"
+        },
+        {
+          "name": "deployTag",
+          "value": "paperclip-fork:856337d116"
+        },
+        {
+          "name": "deployLog",
+          "value": "/root/deploy-856337d116.log (on 47)"
+        }
+      ],
+      "id": "2026-11-28-arg-24-ssh-remote-stop-proof"
     }
   ],
   "relationships": [
@@ -6404,7 +6664,15 @@
         "paperclip-ipd-department-onboarding-drill-2026-10-20",
         "paperclip-archgraph-profile-graph-context-2026-10-20",
         "paperclip-upstream-merge-assessment-2026-10-21",
-        "paperclip-session-2026-10-21-merge-deploy-lessons"
+        "paperclip-session-2026-10-21-merge-deploy-lessons",
+        "deploy-47-2026-11-28-856337-uid998",
+        "paperclip-exec-agent-restart-verify-2026-12-03",
+        "diag-47-login-rate-limit-2026-12-08",
+        "paperclip-wsl-exec-verify-2026-12-13",
+        "paperclip-windows-ssh-opencode-2026-12-15",
+        "paperclip-session-2026-11-27-arg23-greeting-gate",
+        "2026-11-28-paperclip-chat-latency-arg24",
+        "paperclip-session-2026-11-28-arg24-concurrent-runs"
       ],
       "included_relationships": []
     },
@@ -6506,7 +6774,8 @@
         "2026-11-10-47-disk-full",
         "2026-11-10-arg19-stuck-recovery",
         "2026-11-10-arg19-disposition-repair-recovery",
-        "2026-11-10-120-disk-cleanup"
+        "2026-11-10-120-disk-cleanup",
+        "paperclip-wsl-workspace-migration-2026-11-28"
       ],
       "included_relationships": []
     },
@@ -6526,7 +6795,9 @@
         "paperclip-execution-view-removal-2026-11-25",
         "ssh-legacy-cancel-remote-cleanup-fix-2026-11-26",
         "2026-11-27-opencode-local-vs-native-runner-a-b-remote-provider-pack",
-        "2026-11-27-github-issue-2-ssh-void-teardown"
+        "2026-11-27-github-issue-2-ssh-void-teardown",
+        "2026-11-27-issue-2-47-8fb7c5e90e",
+        "2026-11-28-arg-24-ssh-remote-stop-proof"
       ],
       "included_relationships": []
     },
