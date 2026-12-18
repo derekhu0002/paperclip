@@ -69,6 +69,7 @@ suite("environment_run_lease_active on the shared ownership path", () => {
   afterEach(async () => {
     vi.unstubAllEnvs();
     await db.delete(environmentLeases);
+    await db.delete(heartbeatRunEvents);
     await db.delete(heartbeatRuns);
   });
 
@@ -263,7 +264,7 @@ suite("environment_run_lease_active on the shared ownership path", () => {
     // A released SSH lease must not leave a cleanup that can never succeed.
     expect((await row(firstLease)).releasedAt).toBeInstanceOf(Date);
     expect((await row(secondLease)).releasedAt).toBeInstanceOf(Date);
-    expect((await row(firstLease)).cleanupStatus).toBeNull();
+    expect((await row(firstLease)).cleanupStatus).toBe("success");
   });
 
   it("records a stop receipt when settling an orphaned SSH lease whose legacy run never started", async () => {

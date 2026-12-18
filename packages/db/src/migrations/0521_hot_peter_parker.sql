@@ -1,3 +1,4 @@
+-- paperclip:migration-compat requires_staging: dedupes legacy project lead-agent bindings and adds the fork's one-to-one project/agent unique index
 -- One project <-> one agent. Existing duplicates keep the earliest project
 -- binding per agent; the other projects are unbound and must be re-bound
 -- explicitly. This keeps the unique index deployable on existing data.

@@ -1950,16 +1950,16 @@ export function createHeartbeatRecovery(db: Db, dependencies: HeartbeatRecoveryD
       if (sharesRemoteWorkspaceInsteadOfSandbox(lease)) {
         // An SSH lease points at a remote workspace, not a sandbox this process
         // can tear down, and its release path has no provider stop handshake.
-        // Record the certified stop receipt when the run never started, or when
-        // the remote host is proven to have no process left for the run. A run
-        // that did start and cannot be proven stopped keeps the safety gate
-        // closed (no `success` cleanup status). Releasing the lease is still
-        // required so it does not stay in pending_cleanup forever.
+        // Release cleanup is complete regardless; record the certified stop
+        // receipt only when the run never started or the remote host is proven
+        // clean. A run that did start and cannot be proven stopped keeps the
+        // continuation safety gate closed because it has no receipt.
         const termination = await resolveSshRemoteTermination(db, lease)
           ?? await resolveSshRemoteStopReceipt(db, lease);
         await environmentsSvc.releaseLease(row.id, "released", {
           failureReason: "pending_cleanup_retry",
-          ...(termination ? { cleanupStatus: "success" as const, remoteExecutionTermination: termination } : {}),
+          cleanupStatus: "success",
+          ...(termination ? { remoteExecutionTermination: termination } : {}),
         });
         continue;
       }
